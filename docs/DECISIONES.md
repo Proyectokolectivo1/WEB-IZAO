@@ -444,3 +444,9 @@ Pedido del dueño: una imagen por banner, no una por pantalla. **Contrato para i
 - **Panel:** el detalle del pedido muestra la insignia «Imprimir a mano» y el aviso «Flete $X supera el umbral $Y: llama al cliente y luego imprime la guía» hasta que haya una impresión pedida desde el panel (en cola, imprimiendo o impresa). El botón existente (`pedidos.reimprimir`) no exigía un trabajo previo: crea uno con `requested_by = admin:<id>`; se rotula «Imprimir etiqueta» si el pedido no tiene ninguno.
 - **Agente:** sin cambios. Los `print_jobs` quedan `queued` sin vencimiento en el servidor; con el PC apagado se imprimen al encender. El agente cuenta su espera de impresora/descarga (30 min, `printer_wait_minutes`) desde que reclama el trabajo, no desde que se creó; un reclamo abandonado vuelve a estar disponible a los 15 min.
 - **Despliegue:** migración antes que worker y web (el worker lee la columna en una consulta aparte: sin migración solo falla la etiqueta, que se reintenta; la pantalla de ajustes del país sí falla hasta aplicarla).
+
+## D-063 — La tienda no pregunta el país en la primera visita (2026-11-30)
+
+- **Problema:** el tráfico de pauta (Colombia) aterrizaba en `/co` y a los pocos segundos salía la ventana «¿Desde dónde nos visitas?», fricción innecesaria.
+- **Decisión:** el país de la URL (`/co` o `/ec`) ya es la elección. `SelectorSede` lo guarda en silencio (cookie `country` y `localStorage`) y la ventana solo se abre a mano (botón de cabecera y selector del pie).
+- **Raíz `/`:** sin cookie, `paisPorCabeceras` usa la geolocalización del proxy (`cf-ipcountry`, `x-vercel-ip-country` o `x-country-code`); si no hay cabecera o no es CO/EC, Colombia. **Pendiente de infraestructura:** hoy Nginx no añade esa cabecera; sin ella `/` cae en Colombia (suficiente para la pauta actual, que enlaza a `/co`).

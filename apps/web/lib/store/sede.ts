@@ -8,14 +8,6 @@ export const CLAVE_SEDE = 'izao:sede';
 /** Evento que abre la ventana a mano (cabecera, pie). */
 export const EVENTO_ABRIR_SEDE = 'izao:abrir-sede';
 const UN_ANO = 60 * 60 * 24 * 365;
-/**
- * Cuándo sale la ventana en la primera visita. Un elemento grande que aparece tarde pasa a ser el LCP de la página y
- * lo empeora (medido: 2,6 s → 3,2 s), pero el LCP se cierra con la primera interacción: por eso sale unos instantes
- * después de la primera interacción (tocar, teclear o desplazar) o, si la persona solo mira, tras `RETARDO_SEDE_MS`.
- */
-export const RETARDO_SEDE_MS = 6000;
-export const RETARDO_TRAS_INTERACCION_MS = 400;
-
 export interface OpcionSede {
   pais: CodigoPais;
   nombre: string;

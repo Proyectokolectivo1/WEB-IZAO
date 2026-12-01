@@ -74,3 +74,15 @@ export function aTextoEditable(menor: number, pais: CodigoPais): string {
 export function pasoPrecio(pais: CodigoPais): number {
   return monedaDe(pais) === 'COP' ? 1000 : 100;
 }
+
+/**
+ * País sugerido por la geolocalización de IP que añade el proxy (Cloudflare `cf-ipcountry`, Vercel o `x-country-code`).
+ * Solo `CO` y `EC` cuentan; cualquier otro país, o sin cabecera, devuelve `null` y el llamador usa el defecto (D-063).
+ */
+export function paisPorCabeceras(h: Pick<Headers, 'get'>): CodigoPais | null {
+  for (const nombre of ['cf-ipcountry', 'x-vercel-ip-country', 'x-country-code']) {
+    const v = h.get(nombre)?.trim().toLowerCase();
+    if (esPais(v)) return v;
+  }
+  return null;
+}
