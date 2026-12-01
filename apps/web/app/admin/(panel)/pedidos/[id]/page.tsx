@@ -208,49 +208,91 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
         </section>
       ) : null}
 
-      <section className="adm-form-ancho" aria-labelledby="h-cliente">
-        <h2 id="h-cliente">Cliente</h2>
-        <p>
-          <strong>
-            {p.contact_first_name} {p.contact_last_name}
-          </strong>
-          {documento ? ` · ${documento}` : ''}
-        </p>
-        <p>
-          {contacto ? (
-            <>
-              {p.contact_phone_e164} ·{' '}
-              <a href={contacto.whatsapp} target="_blank" rel="noopener noreferrer">
-                WhatsApp
-              </a>{' '}
-              ·{' '}
-              <a href={contacto.tel}>Llamar</a>
-            </>
-          ) : (
-            p.contact_phone_e164 || 'Sin teléfono'
-          )}
-        </p>
-        <p>{p.contact_email ? <a href={`mailto:${p.contact_email}`}>{p.contact_email}</a> : <span className="adm-suave">Sin correo</span>}</p>
-      </section>
+      <div className="adm-ped-datos">
+        <section className="adm-ped-tarjeta" aria-labelledby="h-cliente">
+          <h2 id="h-cliente">Cliente</h2>
+          <table className="adm-ped-ficha">
+            <tbody>
+              <tr>
+                <th scope="row">Nombre</th>
+                <td>
+                  <strong>
+                    {p.contact_first_name} {p.contact_last_name}
+                  </strong>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Documento</th>
+                <td>{documento || <span className="adm-suave">—</span>}</td>
+              </tr>
+              <tr>
+                <th scope="row">Teléfono</th>
+                <td>
+                  {contacto ? (
+                    <>
+                      {p.contact_phone_e164}
+                      <span className="adm-ped-enlaces">
+                        <a href={contacto.whatsapp} target="_blank" rel="noopener noreferrer">
+                          WhatsApp
+                        </a>
+                        <a href={contacto.tel}>Llamar</a>
+                      </span>
+                    </>
+                  ) : (
+                    p.contact_phone_e164 || <span className="adm-suave">Sin teléfono</span>
+                  )}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Correo</th>
+                <td>{p.contact_email ? <a href={`mailto:${p.contact_email}`}>{p.contact_email}</a> : <span className="adm-suave">Sin correo</span>}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
 
-      <section className="adm-form-ancho" aria-labelledby="h-direccion">
-        <h2 id="h-direccion">Dirección de envío</h2>
-        {p.shipping_address1 ? (
-          <>
-            <p>
-              {p.shipping_address1}
-              {p.shipping_address2 ? `, ${p.shipping_address2}` : ''}
-            </p>
-            <p>
-              {[p.shipping_district, p.shipping_city_name, p.shipping_region_name].filter(Boolean).join(', ')} · {PAIS[p.country_code] ?? p.country_code}
-              {p.shipping_zip ? ` · código postal ${p.shipping_zip}` : ''}
-            </p>
-            {p.shipping_notes ? <p className="adm-suave">Observaciones: {p.shipping_notes}</p> : null}
-          </>
-        ) : (
-          <p className="adm-vacio">Sin dirección.</p>
-        )}
-      </section>
+        <section className="adm-ped-tarjeta" aria-labelledby="h-direccion">
+          <h2 id="h-direccion">Dirección de envío</h2>
+          {p.shipping_address1 ? (
+            <table className="adm-ped-ficha">
+              <tbody>
+                <tr>
+                  <th scope="row">Dirección</th>
+                  <td>
+                    {p.shipping_address1}
+                    {p.shipping_address2 ? `, ${p.shipping_address2}` : ''}
+                  </td>
+                </tr>
+                {p.shipping_district ? (
+                  <tr>
+                    <th scope="row">Barrio / sector</th>
+                    <td>{p.shipping_district}</td>
+                  </tr>
+                ) : null}
+                <tr>
+                  <th scope="row">Ciudad</th>
+                  <td>{[p.shipping_city_name, p.shipping_region_name].filter(Boolean).join(', ') || '—'}</td>
+                </tr>
+                <tr>
+                  <th scope="row">País</th>
+                  <td>
+                    {PAIS[p.country_code] ?? p.country_code}
+                    {p.shipping_zip ? ` · CP ${p.shipping_zip}` : ''}
+                  </td>
+                </tr>
+                {p.shipping_notes ? (
+                  <tr>
+                    <th scope="row">Observaciones</th>
+                    <td>{p.shipping_notes}</td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          ) : (
+            <p className="adm-vacio">Sin dirección.</p>
+          )}
+        </section>
+      </div>
 
       <section aria-labelledby="h-productos">
         <h2 id="h-productos">Productos</h2>
@@ -258,29 +300,40 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
           <p className="adm-vacio">El pedido no tiene productos.</p>
         ) : (
           <div className="adm-tabla-caja">
-            <table className="adm-tabla adm-tabla-apilada">
-              <caption className="adm-suave">Productos del pedido en {p.currency_code}</caption>
+            <table className="adm-tabla adm-tabla-apilada adm-ped-productos">
+              <caption className="adm-suave">
+                {d.items.reduce((n, i) => n + i.quantity, 0)} unidad(es) · valores en {p.currency_code}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">Producto</th>
                   <th scope="col">SKU</th>
-                  <th scope="col">Cantidad</th>
-                  <th scope="col">Precio unitario</th>
-                  <th scope="col">Total línea</th>
+                  <th scope="col" className="adm-num">Cant.</th>
+                  <th scope="col" className="adm-num">Precio unitario</th>
+                  <th scope="col" className="adm-num">Total línea</th>
                 </tr>
               </thead>
               <tbody>
                 {d.items.map((i) => (
                   <tr key={i.id}>
                     <td>
-                      {i.name_snapshot}
-                      {i.variant_label ? <span className="adm-suave"> · {i.variant_label}</span> : null}
+                      <div className="adm-ped-prod">
+                        {i.imagen ? (
+                          <img className="adm-ped-foto" src={`/media/${i.imagen}`} alt={i.name_snapshot} loading="lazy" width={56} height={56} />
+                        ) : (
+                          <span className="adm-ped-foto" aria-hidden="true" />
+                        )}
+                        <span>
+                          <strong>{i.name_snapshot}</strong>
+                          {i.variant_label ? <span className="adm-suave adm-chico"> {i.variant_label}</span> : null}
+                        </span>
+                      </div>
                     </td>
                     <td data-etiqueta="SKU" className="adm-suave">{i.sku ?? '—'}</td>
-                    <td data-etiqueta="Cantidad">{i.quantity}</td>
-                    <td data-etiqueta="Precio unitario">{dinero(i.unit_price, p.currency_code)}</td>
-                    <td data-etiqueta="Total línea">
-                      {dinero(i.unit_price * i.quantity - i.line_discount, p.currency_code)}
+                    <td data-etiqueta="Cantidad" className="adm-num">{i.quantity}</td>
+                    <td data-etiqueta="Precio unitario" className="adm-num">{dinero(i.unit_price, p.currency_code)}</td>
+                    <td data-etiqueta="Total línea" className="adm-num">
+                      <strong>{dinero(i.unit_price * i.quantity - i.line_discount, p.currency_code)}</strong>
                       {i.line_discount > 0 ? <span className="adm-suave adm-chico"> (desc. −{dinero(i.line_discount, p.currency_code)})</span> : null}
                     </td>
                   </tr>
