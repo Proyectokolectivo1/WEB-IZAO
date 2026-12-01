@@ -5,6 +5,7 @@ import { ESTADOS_REINTENTO_ENVIO } from '@izao/mastershop';
 import { isOrderStatus, puedeTransicionar } from '@izao/core/order-state';
 import { AccionConTexto, AccionSimple, FormularioNota } from '@/components/admin/AccionesPedido';
 import { BotonesCobro } from '@/components/admin/BotonesCobro';
+import { FotoProductoPedido } from '@/components/admin/FotoProductoPedido';
 import { evaluarCobro } from '@/lib/admin/pedidos/cobro';
 import { enlacesContacto, textoDocumento } from '@/lib/admin/pedidos/contacto';
 import { dinero, obtenerDetallePedido } from '@/lib/admin/pedidos/detalle-servidor';
@@ -319,7 +320,7 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
                     <td>
                       <div className="adm-ped-prod">
                         {i.imagen ? (
-                          <img className="adm-ped-foto" src={`/media/${i.imagen}`} alt={i.name_snapshot} loading="lazy" width={56} height={56} />
+                          <FotoProductoPedido miniatura={i.imagen} grande={i.imagen_grande ?? i.imagen} nombre={i.name_snapshot} />
                         ) : (
                           <span className="adm-ped-foto" aria-hidden="true" />
                         )}
