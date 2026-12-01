@@ -401,3 +401,69 @@
     flex: 1 1 0;
   }
 }
+
+/* Detalle del pedido: fichas de cliente y dirección, y productos con miniatura. */
+.adm-ped-datos {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  margin-block: 1rem;
+}
+.adm-ped-tarjeta {
+  background: var(--adm-superficie);
+  border: 1px solid var(--adm-borde);
+  border-radius: var(--adm-radio);
+  padding: 0.25rem 1rem 0.75rem;
+  min-width: 0;
+}
+.adm-ped-ficha {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.adm-ped-ficha th,
+.adm-ped-ficha td {
+  padding: 0.5rem 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--adm-borde);
+}
+.adm-ped-ficha tr:first-child th,
+.adm-ped-ficha tr:first-child td {
+  border-top: 0;
+}
+.adm-ped-ficha th {
+  width: 8.5rem;
+  padding-right: 0.75rem;
+  font-weight: 500;
+  color: var(--adm-texto-suave);
+}
+.adm-ped-ficha td {
+  overflow-wrap: anywhere;
+}
+.adm-ped-enlaces {
+  display: inline-flex;
+  gap: 0.75rem;
+  margin-left: 0.75rem;
+}
+.adm-ped-prod {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.adm-ped-foto {
+  flex: none;
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: cover;
+  border: 1px solid var(--adm-borde);
+  border-radius: var(--adm-radio);
+  background: var(--adm-aviso-fondo);
+}
+@media (max-width: 39.99rem) {
+  .adm-ped-productos td:first-child {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
