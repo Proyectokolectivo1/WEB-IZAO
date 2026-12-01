@@ -2,24 +2,14 @@
  * Ventana de elección de sede (primera visita), cambio de país sin errores y pie de Ecuador.
  * Parte de un contexto vacío (sin cookie `country`): las demás pruebas ya traen el país elegido desde la configuración.
  */
-import fs from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { RAIZ_REPO, URL_WEB } from '../support/entorno';
+import { URL_WEB } from '../support/entorno';
 import { RUTAS } from '../support/rutas';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const dialogo = (page: Page) => page.getByRole('dialog', { name: '¿Desde dónde nos visitas?' });
 const cookiePais = async (page: Page) => (await page.context().cookies(URL_WEB)).find((c) => c.name === 'country')?.value;
-const DIR_CAPTURAS = path.join(RAIZ_REPO, 'docs/fases/F9-evidencia/sede');
-/** La ventana sale tras la primera interacción: se simula una tecla neutra hasta que aparece (o por tiempo, si no se toca nada). */
-async function abrirConInteraccion(page: Page): Promise<void> {
-  await expect(async () => {
-    await page.keyboard.press('Shift');
-    await expect(dialogo(page)).toBeVisible({ timeout: 800 });
-  }).toPass({ timeout: 10_000 });
-}
 /** Tras una interacción, la ventana saldría en ~0,4 s: si no aparece en 1,5 s, es que no sale. */
 async function noSale(page: Page, ruta?: string): Promise<void> {
   await page.waitForLoadState('load');
@@ -28,94 +18,19 @@ async function noSale(page: Page, ruta?: string): Promise<void> {
   await page.waitForTimeout(1500);
   await expect(dialogo(page), ruta).toHaveCount(0);
 }
-const dentroDelDialogo = (page: Page) => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
 
 test.describe('Ventana de sede', () => {
-  test('primera visita: sale, atrapa el foco y no se cierra sin elegir (sin CLS)', async ({ page }) => {
-    await page.addInitScript(() => {
-      (window as unknown as { __cls: number }).__cls = 0;
-      new PerformanceObserver((lista) => {
-        for (const e of lista.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) {
-          if (!e.hadRecentInput) (window as unknown as { __cls: number }).__cls += e.value;
-        }
-      }).observe({ type: 'layout-shift', buffered: true });
-    });
+  test('primera visita: no pregunta y recuerda el país de la URL (cookie y localStorage)', async ({ page }) => {
     await page.goto(RUTAS.home('co'));
-    const d = dialogo(page);
-    await expect(d).toBeVisible({ timeout: 10_000 });
-    await page.waitForTimeout(800);
-    expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.02);
-    await expect(d).toHaveAttribute('aria-modal', 'true');
-    await expect(d.getByRole('button', { name: /Colombia/ })).toBeVisible();
-    await expect(d.getByRole('button', { name: /Ecuador/ })).toBeVisible();
-    await expect(d.getByRole('button', { name: 'Cerrar' })).toHaveCount(0);
-
-    // El foco arranca en el diálogo y el Tab no se escapa de él.
-    await expect(d).toBeFocused();
-    for (let i = 0; i < 6; i += 1) {
-      await page.keyboard.press('Tab');
-      expect(await dentroDelDialogo(page)).toBe(true);
-    }
-    await page.keyboard.press('Shift+Tab');
-    expect(await dentroDelDialogo(page)).toBe(true);
-
-    // Ni Esc ni clic fuera cierran.
-    await page.keyboard.press('Escape');
-    await page.mouse.click(4, 4);
-    await expect(d).toBeVisible();
-  });
-
-  for (const [ancho, alto] of [[375, 740], [1280, 800]] as const) {
-    test(`capturas de la ventana a ${ancho} px (solo con E2E_CAPTURAS=1)`, async ({ page }, info) => {
-      test.skip(process.env.E2E_CAPTURAS !== '1' || info.project.name !== 'escritorio', 'solo para generar la evidencia');
-      await page.setViewportSize({ width: ancho, height: alto });
-      await page.goto(RUTAS.home('co'));
-      await abrirConInteraccion(page);
-      await page.waitForTimeout(700);
-      fs.mkdirSync(DIR_CAPTURAS, { recursive: true });
-      await page.screenshot({ path: path.join(DIR_CAPTURAS, `sede-${ancho}.png`) });
-    });
-  }
-
-  test('elegir Colombia lo recuerda (cookie y localStorage) y no vuelve a salir', async ({ page }) => {
-    await page.goto(RUTAS.home('co'));
-    await abrirConInteraccion(page);
-    await dialogo(page).getByRole('button', { name: /Colombia/ }).click();
-    await expect(dialogo(page)).toBeHidden();
+    await noSale(page);
     expect(await cookiePais(page)).toBe('co');
     expect(await page.evaluate(() => localStorage.getItem('izao:sede'))).toBe('co');
-    await page.reload();
-    await noSale(page);
   });
 
-  test('elegir Ecuador lleva a /ec sin errores, con la cookie guardada', async ({ page }) => {
-    await page.goto(RUTAS.home('co'));
-    await abrirConInteraccion(page);
-    await dialogo(page).getByRole('button', { name: /Ecuador/ }).click();
-    await expect(page).toHaveURL(/\/ec(\?|$)/);
-    expect(await cookiePais(page)).toBe('ec');
-    await expect(page.locator('footer')).toBeVisible();
-    await noSale(page);
-    expect(await page.evaluate(() => localStorage.getItem('izao:sede'))).toBe('ec');
-  });
-
-  test('con teclado: Enter sobre Ecuador elige y navega', async ({ page }) => {
-    await page.goto(RUTAS.home('co'));
-    await abrirConInteraccion(page);
-    await expect(dialogo(page)).toBeFocused();
-    await page.keyboard.press('Tab'); // Colombia
-    await page.keyboard.press('Tab'); // Ecuador
-    await expect(dialogo(page).getByRole('button', { name: /Ecuador/ })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/ec(\?|$)/);
-  });
-
-  test('con movimiento reducido también sale y se puede elegir', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+  test('primera visita a /ec: se queda en Ecuador sin preguntar', async ({ page }) => {
     await page.goto(RUTAS.home('ec'));
-    await abrirConInteraccion(page);
-    await dialogo(page).getByRole('button', { name: /Ecuador/ }).click();
-    await expect(dialogo(page)).toBeHidden();
+    await noSale(page);
+    await expect(page).toHaveURL(/\/ec(\?|$)/);
     expect(await cookiePais(page)).toBe('ec');
   });
 

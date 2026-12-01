@@ -1,11 +1,11 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { PARAMETROS_ATRIBUCION } from '@/lib/store/atribucion/captura';
-import { PAIS_POR_DEFECTO, esPais } from '@/lib/store/pais';
+import { PAIS_POR_DEFECTO, esPais, paisPorCabeceras } from '@/lib/store/pais';
 
 /**
- * `/` lleva al país de la cookie `country`; sin cookie, a Colombia (la geolocalización por IP queda para
- * el middleware). Cualquier otro valor cae en `/co` (§5.1). Conserva `ref`, UTM y click IDs para que el enlace
+ * `/` lleva al país de la cookie `country`; sin cookie, al país que indica la cabecera de geolocalización por IP
+ * (`paisPorCabeceras`, D-063) y, si no hay, a Colombia. Cualquier otro valor cae en `/co` (§5.1). Conserva `ref`, UTM y click IDs para que el enlace
  * de un influencer o de un anuncio sin país no pierda su atribución.
  */
 export default async function Inicio({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -18,5 +18,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
     if (valor) reenviar.set(k, valor);
   }
   const consulta = reenviar.toString();
-  redirect(`/${esPais(pais) ? pais : PAIS_POR_DEFECTO}${consulta ? `?${consulta}` : ''}`);
+  const destino = esPais(pais) ? pais : paisPorCabeceras(await headers()) ?? PAIS_POR_DEFECTO;
+  redirect(`/${destino}${consulta ? `?${consulta}` : ''}`);
 }
