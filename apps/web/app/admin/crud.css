@@ -482,7 +482,14 @@
   outline-offset: 2px;
 }
 .adm-ped-visor {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
   max-width: min(92vw, 42rem);
+  max-height: 92vh;
+  overflow: auto;
   padding: 1rem;
   border: 1px solid var(--adm-borde);
   border-radius: var(--adm-radio);
@@ -496,6 +503,8 @@
   display: block;
   max-width: 100%;
   max-height: 70vh;
+  width: auto;
+  height: auto;
   margin: 0 auto;
   object-fit: contain;
 }
