@@ -83,7 +83,7 @@ export type DetallePedido = {
     created_at: string;
     paid_at: string | null;
   };
-  items: { id: string; product_id: string | null; imagen: string | null; sku: string | null; name_snapshot: string; variant_label: string | null; quantity: number; unit_price: number; line_discount: number }[];
+  items: { id: string; product_id: string | null; imagen: string | null; imagen_grande: string | null; sku: string | null; name_snapshot: string; variant_label: string | null; quantity: number; unit_price: number; line_discount: number }[];
   pagos: { id: string; provider: string; purpose: string; amount: number; status: string; provider_reference: string | null; created_at: string }[];
   link: { expires_at: string; clicks: number; created_at: string } | null;
   mensajes: {
@@ -201,21 +201,29 @@ export async function obtenerDetallePedido(cliente: Cliente, id: string): Promis
       .limit(10),
   ]);
   const links1 = ok<DetallePedido['link'][]>(links, 'el link de cobro');
-  const items1 = ok<Omit<DetallePedido['items'][number], 'imagen'>[]>(items, 'los productos');
+  const items1 = ok<Omit<DetallePedido['items'][number], 'imagen' | 'imagen_grande'>[]>(items, 'los productos');
   // Miniatura: imagen principal del producto (solo lectura; sin imagen, la fila queda con un recuadro vacío).
   const idsProducto = [...new Set(items1.map((i) => i.product_id).filter((x): x is string => Boolean(x)))];
   const imagenDe = new Map<string, string>();
+  const imagenGrandeDe = new Map<string, string>();
   if (idsProducto.length > 0) {
     const { data: imgs } = await cliente.from('product_images').select('product_id, media(variants)').in('product_id', idsProducto).eq('role', 'primary');
     for (const i of (imgs ?? []) as unknown as { product_id: string; media: { variants: Record<string, string> } | null }[]) {
       const ruta = i.media?.variants?.['400'];
-      if (ruta) imagenDe.set(i.product_id, ruta);
+      if (ruta) {
+        imagenDe.set(i.product_id, ruta);
+        imagenGrandeDe.set(i.product_id, i.media?.variants?.['800'] ?? i.media?.variants?.['1600'] ?? ruta);
+      }
     }
   }
   const eventos1 = ok<(DetallePedido['eventos'][number] & { payload?: unknown })[]>(eventos, 'la línea de tiempo');
   return {
     pedido: pedido as never,
-    items: items1.map((i) => ({ ...i, imagen: i.product_id ? (imagenDe.get(i.product_id) ?? null) : null })),
+    items: items1.map((i) => ({
+      ...i,
+      imagen: i.product_id ? (imagenDe.get(i.product_id) ?? null) : null,
+      imagen_grande: i.product_id ? (imagenGrandeDe.get(i.product_id) ?? null) : null,
+    })),
     pagos: ok(pagos, 'los pagos'),
     link: links1[0] ?? null,
     mensajes: ok(mensajes, 'los mensajes'),

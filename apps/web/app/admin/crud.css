@@ -467,3 +467,47 @@
     text-align: left;
   }
 }
+
+/* Visor ampliado de la foto del producto (detalle del pedido). */
+.adm-ped-foto-boton {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: var(--adm-radio);
+}
+.adm-ped-foto-boton:focus-visible {
+  outline: 2px solid var(--adm-texto);
+  outline-offset: 2px;
+}
+.adm-ped-visor {
+  max-width: min(92vw, 42rem);
+  padding: 1rem;
+  border: 1px solid var(--adm-borde);
+  border-radius: var(--adm-radio);
+  background: var(--adm-superficie);
+  text-align: center;
+}
+.adm-ped-visor::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.adm-ped-visor-img {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  margin: 0 auto;
+  object-fit: contain;
+}
+.adm-ped-visor-pie {
+  margin: 0.75rem 0;
+  font-weight: 600;
+}
+.adm-ped-visor-cerrar {
+  min-height: var(--adm-alto-toque);
+  padding: 0 1.25rem;
+  border: 1px solid var(--adm-borde-fuerte);
+  border-radius: var(--adm-radio);
+  background: var(--adm-superficie);
+  cursor: pointer;
+}
