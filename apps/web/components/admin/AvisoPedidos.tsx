@@ -24,6 +24,10 @@ function notificar(p: PedidoNuevo) {
   }
 }
 
+function pedirPermiso() {
+  if (typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission();
+}
+
 /** Revisa cada pocos segundos si entró un pedido y avisa con sonido, aviso en pantalla y notificación. */
 export function AvisoPedidos() {
   const [activo, setActivo] = useState(false);
@@ -31,12 +35,13 @@ export function AvisoPedidos() {
   const [avisos, setAvisos] = useState<PedidoNuevo[]>([]);
   const vistos = useRef(new Set<string>());
   const cursor = useRef<string | null>(null);
+  const estabaMudo = useRef(false);
 
   useEffect(() => {
     try {
-      setActivo(window.localStorage.getItem(CLAVE) === '1');
+      setActivo(window.localStorage.getItem(CLAVE) !== '0');
     } catch {
-      // Sin almacenamiento: se activa a mano.
+      setActivo(true);
     }
   }, []);
 
@@ -47,6 +52,7 @@ export function AvisoPedidos() {
     const despertar = () => {
       const ctx = prepararSonido();
       void ctx?.resume().then(() => setSinSonido(false));
+      pedirPermiso();
     };
     document.addEventListener('pointerdown', despertar);
     document.addEventListener('keydown', despertar);
@@ -90,6 +96,12 @@ export function AvisoPedidos() {
   }, [activo]);
 
   const alternar = useCallback(() => {
+    // El primer toque tras abrir el panel solo habilita el sonido: no debe apagar la alerta.
+    if (activo && estabaMudo.current) {
+      estabaMudo.current = false;
+      sonarCaja();
+      return;
+    }
     const siguiente = !activo;
     setActivo(siguiente);
     try {
@@ -99,7 +111,7 @@ export function AvisoPedidos() {
     }
     if (!siguiente) return;
     sonarCaja(); // Prueba del sonido y desbloqueo del audio con este toque.
-    if (typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission();
+    pedirPermiso();
   }, [activo]);
 
   return (
@@ -119,7 +131,18 @@ export function AvisoPedidos() {
           </div>
         ))}
       </div>
-      <button type="button" className="adm-avisos-boton" aria-pressed={activo} onClick={alternar}>
+      <button
+        type="button"
+        className="adm-avisos-boton"
+        aria-pressed={activo}
+        onPointerDown={() => {
+          estabaMudo.current = !sonidoListo();
+        }}
+        onKeyDown={() => {
+          estabaMudo.current = !sonidoListo();
+        }}
+        onClick={alternar}
+      >
         {!activo ? 'Activar alerta de pedidos' : sinSonido ? 'Toca la pantalla para oír las alertas' : 'Alertas activas'}
       </button>
     </div>
