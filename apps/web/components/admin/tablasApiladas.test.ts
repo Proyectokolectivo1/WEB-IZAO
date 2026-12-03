@@ -13,6 +13,8 @@ const RAIZ = path.resolve(__dirname, '../..');
 const TABLAS_CORTAS: ReadonlyArray<{ archivo: string; caption: string }> = [
   { archivo: 'app/admin/(panel)/atributos/[tipo]/page.tsx', caption: '{def.plural}' },
   { archivo: 'app/admin/(panel)/chatbot/page.tsx', caption: 'Meses anteriores' },
+  { archivo: 'app/admin/(panel)/pedidos/[id]/page.tsx', caption: 'Datos del cliente' },
+  { archivo: 'app/admin/(panel)/pedidos/[id]/page.tsx', caption: 'Datos de la dirección' },
   { archivo: 'app/admin/(panel)/sistema/page.tsx', caption: 'Filas por tabla' },
   { archivo: 'components/admin/metricas/SeccionPaisMetricas.tsx', caption: '{titulo}' },
 ];
