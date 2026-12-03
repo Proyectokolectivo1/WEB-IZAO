@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
+import { AvisoPedidos } from '@/components/admin/AvisoPedidos';
 import { BotonCerrarSesion } from '@/components/admin/BotonCerrarSesion';
 import { CascaronAdmin } from '@/components/admin/CascaronAdmin';
 import { requerirAdmin } from '@/lib/auth/guard';
-import { ETIQUETA_ROL, modulosVisibles } from '@/lib/auth/permissions';
+import { ETIQUETA_ROL, modulosVisibles, puede } from '@/lib/auth/permissions';
 
 /**
  * Estructura del panel autenticado. Cada página vuelve a verificar su módulo
@@ -16,6 +17,7 @@ export default async function LayoutPanel({ children }: { children: ReactNode })
   return (
     <CascaronAdmin items={modulos} nombre={admin.nombre} rol={ETIQUETA_ROL[admin.rol]} cerrarSesion={<BotonCerrarSesion />}>
       {children}
+      {puede(admin.rol, 'pedidos.ver') ? <AvisoPedidos /> : null}
     </CascaronAdmin>
   );
 }

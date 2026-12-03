@@ -520,3 +520,70 @@
   background: var(--adm-superficie);
   cursor: pointer;
 }
+
+/* Alerta de pedido nuevo (flotante en todo el panel). */
+.adm-avisos {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-width: calc(100vw - 2rem);
+  pointer-events: none;
+}
+.adm-avisos-lista {
+  display: grid;
+  gap: 0.5rem;
+}
+.adm-aviso-pedido,
+.adm-avisos-boton {
+  pointer-events: auto;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.adm-aviso-pedido {
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+  width: 20rem;
+  max-width: 100%;
+  padding: 0.75rem 1rem;
+  background: #f0fdf4;
+  color: #14532d;
+  border: 1px solid #166534;
+  border-radius: var(--adm-radio);
+}
+.adm-aviso-pedido a {
+  display: grid;
+  gap: 0.125rem;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+.adm-aviso-pedido strong {
+  font-size: 1rem;
+}
+.adm-aviso-pedido button {
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.adm-avisos-boton {
+  min-height: var(--adm-alto-toque);
+  padding: 0 1rem;
+  border: 1px solid var(--adm-borde-fuerte);
+  border-radius: 999px;
+  background: var(--adm-superficie);
+  color: var(--adm-texto);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}

@@ -213,6 +213,7 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
         <section className="adm-ped-tarjeta" aria-labelledby="h-cliente">
           <h2 id="h-cliente">Cliente</h2>
           <table className="adm-ped-ficha">
+            <caption className="adm-visualmente-oculto">Datos del cliente</caption>
             <tbody>
               <tr>
                 <th scope="row">Nombre</th>
@@ -256,6 +257,7 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
           <h2 id="h-direccion">Dirección de envío</h2>
           {p.shipping_address1 ? (
             <table className="adm-ped-ficha">
+              <caption className="adm-visualmente-oculto">Datos de la dirección</caption>
               <tbody>
                 <tr>
                   <th scope="row">Dirección</th>
