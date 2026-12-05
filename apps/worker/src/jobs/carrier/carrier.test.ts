@@ -441,3 +441,24 @@ describe('carrier por país (D-052)', () => {
     expect(mockEC.requests.every((q) => q.headers['ms-api-key'] === 'llave-ec')).toBe(true);
   });
 });
+
+describe('D-064: contra entrega confirmada a mano llega hasta la impresión', () => {
+  it.each([
+    { caso: 'sin abono', abono: 0n, pago: null, recaudo: 90_000 },
+    { caso: 'abono parcial', abono: 25_000n, pago: { provider: 'manual', referencia: 'IZ-CO-000123-M' }, recaudo: 65_000 },
+    { caso: 'abono casi total', abono: 89_999n, pago: { provider: 'manual', referencia: 'IZ-CO-000123-M' }, recaudo: 1 },
+  ])('$caso: crea, confirma, guarda la guía y crea el print_job', async ({ abono, pago, recaudo }) => {
+    const { mock, fuente, programar, deps } = setup();
+    fuente.pago = pago;
+    fuente.agregar(makeOrder({ cod_deposit_amount: abono }));
+    expect((await procesarCrear({ order_id: ID, intento: 0 }, deps)).accion).toBe('confirmado');
+    const body = mock.orders.get(1001)!.body as { order_transaction: { total: number; payment_method: string; payment_gateway: string }; notes: string[] };
+    expect(body.order_transaction).toMatchObject({ total: recaudo, payment_method: 'cod', payment_gateway: 'cod' });
+    expect(body.notes.some((n) => n.startsWith('Abono recibido'))).toBe(abono > 0n);
+    programar.sacar('etiqueta');
+    mock.attachLabel(1001, '240000000001');
+    mock.setStatus(1001, 3);
+    expect((await procesarEtiqueta({ order_id: ID, intento: 0 }, deps)).accion).toBe('guardada');
+    expect(fuente.impresiones).toHaveLength(1);
+  });
+});

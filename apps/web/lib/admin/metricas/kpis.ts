@@ -71,7 +71,7 @@ export function kpisDe(a: ResumenPais, p: ResumenPais): Kpi[] {
       variacion: a.ticketPromedio === null || p.ticketPromedio === null ? null : variacionBp(a.ticketPromedio, p.ticketPromedio),
     },
     razon('conversion', 'Conversión', a.conversionBp, p.conversionBp, porcentajeBp, a.embudo.sesiones === 0n ? 'Sin sesiones registradas en el periodo' : undefined),
-    razon('abonos', '% abonos pagados', a.abonosPagadosBp, p.abonosPagadosBp, porcentajeBp, 'Abonos pagados frente a abandonados'),
+    razon('abonos', '% abonos pagados', a.abonosPagadosBp, p.abonosPagadosBp, porcentajeBp, 'Frente a abandonados. La contra entrega ya no se abandona sola: tiende a 100 %'),
     razon('rechazo', '% rechazo contra entrega', a.rechazoContraEntregaBp, p.rechazoContraEntregaBp, porcentajeBp, 'Devueltos frente a finalizados'),
     razon('roas', 'ROAS', a.roasBp, p.roasBp, formatoRoas, a.gastoPauta === 0n ? 'Sin gasto de pauta en el periodo' : `Pauta ${m(a.gastoPauta)}`),
   ];

@@ -67,7 +67,7 @@ export function FormularioAjustesPais({
           etiqueta="Vigencia del link de pago del abono (horas)"
           inputMode="numeric"
           defaultValue={inicial.cod_link_ttl_hours}
-          ayuda="Pasado este tiempo sin pago, el pedido se marca como abandonado y se libera el stock."
+          ayuda="Ya no afecta a los pedidos nuevos: la contra entrega se confirma por WhatsApp, sin link y sin vencimiento."
           error={errores.cod_link_ttl_hours}
         />
         <CampoTexto
@@ -75,7 +75,7 @@ export function FormularioAjustesPais({
           name="cod_reminder_hours"
           etiqueta="Recordatorios (horas después de crear el pedido)"
           defaultValue={inicial.cod_reminder_hours}
-          ayuda="Separadas por comas, p. ej. 3, 12, 21. Déjalo vacío para no enviar recordatorios."
+          ayuda="Ya no se envían recordatorios: un asesor atiende cada pedido por WhatsApp."
           error={errores.cod_reminder_hours}
         />
         <div className="adm-fila">
