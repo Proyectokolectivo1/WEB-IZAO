@@ -163,7 +163,7 @@ function configEjemplo(pais: CodigoPais): Omit<ConfigCheckout, 'terminos' | 'dat
       ? [
           { method: 'wompi', nombre: 'Wompi', descripcion: 'Tarjeta, PSE o Nequi.' },
           { method: 'addi', nombre: 'Addi', descripcion: 'Paga en cuotas.' },
-          { method: 'cod', nombre: 'Contra entrega', descripcion: 'Un abono para confirmar y el resto al recibir.' },
+          { method: 'cod', nombre: 'Contra entrega', descripcion: 'Un asesor confirma tu envío por WhatsApp y pagas al recibir.' },
         ]
       : [],
     regiones: REGIONES_EJEMPLO[pais],

@@ -223,7 +223,7 @@ export async function ejecutarHerramienta(deps: DepsHerramientas, nombre: string
             resultado: {
               tema: a.data.tema,
               contra_entrega: m.contraEntrega.habilitada
-                ? { abono_para_confirmar: m.contraEntrega.abono, minimo_a_recaudar: m.contraEntrega.minimoRecaudo, explicacion: 'Se paga un abono para confirmar el pedido y el resto al recibirlo.' }
+                ? { abono_para_confirmar: m.contraEntrega.abono, minimo_a_recaudar: m.contraEntrega.minimoRecaudo, explicacion: 'Un asesor escribe por WhatsApp para confirmar el envío y acordar el abono; el resto se paga al recibir.' }
                 : 'No disponible en este país.',
               metodos: m.metodos.map((x) => dato(x.nombre, 60)).filter(Boolean),
             },

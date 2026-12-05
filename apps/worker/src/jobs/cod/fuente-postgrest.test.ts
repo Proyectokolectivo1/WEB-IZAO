@@ -220,14 +220,14 @@ describe('fuente PostgREST de contra entrega', () => {
       expect(llamadas[0]).toMatchObject({ url: 'https://x.supabase.co/rest/v1/rpc/pedidos_por_vencer', cuerpo: { p_ahora: '2026-10-21T15:00:00.000Z', p_limite: 100 } });
     });
 
-    it('pedidosSinLink: contra entrega esperando_abono vigente sin pay_links (anti-join)', async () => {
-      const { fuente, llamadas } = fuenteCon(() => ({ status: 200, cuerpo: [{ id: ORDER, pay_links: null }] }));
-      expect(await fuente.pedidosSinLink(new Date('2026-10-20T15:00:00.000Z'), new Date('2026-10-20T15:02:00.000Z'), 50)).toEqual([ORDER]);
+    it('pedidosSinMensaje: contra entrega esperando_abono de las últimas 24 h sin mensajes (anti-join)', async () => {
+      const { fuente, llamadas } = fuenteCon(() => ({ status: 200, cuerpo: [{ id: ORDER, whatsapp_messages: [] }] }));
+      expect(await fuente.pedidosSinMensaje(new Date('2026-10-20T15:00:00.000Z'), new Date('2026-10-20T15:02:00.000Z'), 50)).toEqual([ORDER]);
       const u = llamadas[0]!.url;
       expect(u).toContain('orders?status=eq.esperando_abono&payment_method=eq.cod');
       expect(u).toContain('created_at=lt.2026-10-20T15:00:00.000Z');
-      expect(u).toContain('stock_reserved_until=gt.2026-10-20T15:02:00.000Z');
-      expect(u).toContain('select=id,pay_links(token)&pay_links=is.null');
+      expect(u).toContain('created_at=gt.2026-10-19T15:02:00.000Z');
+      expect(u).toContain('select=id,whatsapp_messages(id)&whatsapp_messages=is.null');
       expect(u).toContain('limit=50');
     });
 

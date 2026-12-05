@@ -8,13 +8,22 @@ import 'server-only';
  * solo cambia el estado si sigue siendo el que se leyó). Las dependencias externas (MasterShop, Redis, stock) se
  * inyectan para poder probarlas.
  */
+import { formatMoney, money, type CurrencyCode } from '@izao/core/money';
 import { transicionar, type OrderStatus } from '@izao/core/order-state';
 import { urlEtiquetaSegura, type ResultadoReintentoEnvio } from '@izao/mastershop';
 import { z } from 'zod';
 import { encolarRecalculoMetricas } from '@/app/api/checkout/cola-metricas';
 import { auditarCambio } from '@/lib/admin/auditoria';
 import { aplicarEventoPedidoDb, type ResultadoTransicion } from '@/lib/db/pedidos';
-import { cancelarPedidoDb, type EntradaCancelar, type ResultadoCancelar } from '@/lib/db/panel-atomicas';
+import {
+  cancelarPedidoDb,
+  confirmarAbonoDb,
+  type EntradaCancelar,
+  type EntradaConfirmarAbono,
+  type ResultadoCancelar,
+  type ResultadoConfirmarAbono,
+} from '@/lib/db/panel-atomicas';
+import { leerAbono } from './cobro';
 import { textoReembolso } from './reembolso';
 import type { Cliente } from '../catalogo/taxonomias-servidor';
 
@@ -322,6 +331,86 @@ export async function marcarPagadoBd(
       envio === 'fallo'
         ? 'Pedido marcado como pagado, pero no se pudo poner en cola el envío a MasterShop. Usa "Reintentar envío".'
         : 'Pedido marcado como pagado. El envío a MasterShop quedó en cola.',
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Confirmar contra entrega (D-064)
+// ---------------------------------------------------------------------------
+
+const MENSAJE_CONFIRMAR: Record<Extract<ResultadoConfirmarAbono, { ok: false }>['motivo'], string> = {
+  datos_invalidos: 'El valor del abono no es válido.',
+  pedido_inexistente: 'Ese pedido ya no existe.',
+  estado_cambiado: 'El pedido cambió de estado mientras lo gestionabas. Recarga la página.',
+  abono_excede_total: 'El abono debe ser menor que el total del pedido.',
+  pago_ya_registrado: 'Este pedido ya tiene un pago aprobado. Revisa la sección de pagos.',
+  sin_stock: 'Ya no hay stock suficiente para este pedido. No se cambió nada.',
+};
+
+/** Registra el abono que acordó el asesor (`'0'` = sin abono) y manda el pedido a MasterShop. */
+export async function confirmarAbonoBd(
+  args: Ctx & {
+    orderId: string;
+    abono: string;
+    referencia: string;
+    encolarEnvio: (orderId: string, estado: string) => Promise<ResultadoReintentoEnvio>;
+    confirmar?: (e: EntradaConfirmarAbono) => Promise<ResultadoConfirmarAbono>;
+  },
+): Promise<ResultadoPedido> {
+  const { cliente, actor, ip, orderId } = args;
+  if (typeof args.abono !== 'string' || typeof args.referencia !== 'string') {
+    return { ok: false, mensaje: MENSAJE_CONFIRMAR.datos_invalidos };
+  }
+  const referencia = args.referencia.trim();
+  if (referencia.length > 200) return { ok: false, mensaje: 'La referencia es demasiado larga (máximo 200).' };
+
+  const pedido = await leerPedido(cliente, orderId);
+  if (!pedido) return { ok: false, mensaje: 'Ese pedido ya no existe.' };
+  if (pedido.payment_method !== 'cod' || pedido.status !== 'esperando_abono') {
+    return { ok: false, mensaje: 'Solo se confirma un pedido contra entrega que esté por confirmar.' };
+  }
+  const moneda = pedido.currency_code as CurrencyCode;
+  const abono = leerAbono(args.abono, moneda);
+  if (abono === null) return { ok: false, mensaje: MENSAJE_CONFIRMAR.datos_invalidos };
+
+  let r: ResultadoConfirmarAbono;
+  try {
+    r = await (args.confirmar ?? confirmarAbonoDb)({
+      order_id: orderId,
+      actor: `admin:${actor}`,
+      abono,
+      ...(referencia ? { referencia } : {}),
+    });
+  } catch (e) {
+    console.error('[panel] no se pudo confirmar el pedido contra entrega:', e instanceof Error ? e.name : 'error');
+    return { ok: false, mensaje: 'No se pudo confirmar el pedido. Recarga la página antes de reintentar.' };
+  }
+  if (!r.ok) return { ok: false, mensaje: MENSAJE_CONFIRMAR[r.motivo] };
+  await recalcularMetricas(args, orderId);
+
+  let envio: 'encolado' | 'ya_pendiente' | 'fallo';
+  try {
+    const e = await args.encolarEnvio(orderId, 'abono_pagado');
+    envio = e === 'estado_invalido' ? 'fallo' : e;
+  } catch (e) {
+    console.error('[panel] no se pudo encolar el envío tras confirmar:', e instanceof Error ? e.name : 'error');
+    envio = 'fallo';
+  }
+  await auditarCambio({
+    actor,
+    accion: abono === 0n ? 'pedido.confirmado_sin_abono' : 'pedido.abono_confirmado',
+    entidad: 'orders',
+    entidadId: orderId,
+    ip,
+    diff: { numero: pedido.number, abono: r.abono, recaudo: r.recaudo, ...(referencia ? { referencia } : {}), envio },
+  });
+  const recaudo = formatMoney(money(BigInt(r.recaudo), moneda));
+  return {
+    ok: true,
+    mensaje:
+      envio === 'fallo'
+        ? `Pedido confirmado (a cobrar ${recaudo}), pero no se pudo poner en cola el envío a MasterShop. Usa "Reintentar envío".`
+        : `Pedido confirmado: se cobrarán ${recaudo} al entregar. El envío a MasterShop quedó en cola.`,
   };
 }
 

@@ -3,6 +3,7 @@
  * de fallar, y las fechas se interpretan en hora de Colombia/Ecuador (UTC-5 todo el año, sin horario de verano).
  */
 import { ORDER_STATUSES } from '@izao/core/order-state';
+import { GESTIONES_WHATSAPP } from './cobro';
 
 export const METODOS_PEDIDO = ['wompi', 'addi', 'sistecredito', 'cod', 'manual'] as const;
 export const PAISES_PEDIDO = ['CO', 'EC'] as const;
@@ -22,6 +23,8 @@ export type FiltrosPedido = {
   grupo: string;
   /** Solo pedidos cuyo envío tiene novedad. */
   novedad: boolean;
+  /** Gestión por WhatsApp de contra entrega por confirmar, o vacío. */
+  gestion: string;
 };
 
 type Buscables = Record<string, string | string[] | undefined>;
@@ -59,13 +62,14 @@ export function leerFiltrosPedido(sp: Buscables): FiltrosPedido {
     guia: primero(sp.guia).slice(0, 80),
     grupo: primero(sp.grupo).slice(0, 80),
     novedad: primero(sp.novedad) === '1',
+    gestion: (GESTIONES_WHATSAPP as readonly string[]).includes(primero(sp.gestion)) ? primero(sp.gestion) : '',
   };
 }
 
 /** Parámetros no vacíos, para conservar los filtros al paginar. */
 export function parametrosDeFiltros(f: FiltrosPedido): Record<string, string> {
   const salida: Record<string, string> = {};
-  for (const clave of ['q', 'estado', 'pais', 'metodo', 'desde', 'hasta'] as const) {
+  for (const clave of ['q', 'estado', 'pais', 'metodo', 'desde', 'hasta', 'gestion'] as const) {
     if (f[clave]) salida[clave] = f[clave];
   }
   for (const clave of ['guia', 'grupo'] as const) {

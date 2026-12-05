@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AtajosPedidos } from '@/components/admin/AtajosPedidos';
 import { FiltrosPedidos, ID_BUSQUEDA_PEDIDOS } from '@/components/admin/FiltrosPedidos';
 import { Paginacion } from '@/components/admin/Paginacion';
+import { ETIQUETA_GESTION } from '@/lib/admin/pedidos/cobro';
 import { enlacesContacto } from '@/lib/admin/pedidos/contacto';
 import { ETIQUETA_ESTADO_PEDIDO, ETIQUETA_METODO_PAGO } from '@/lib/admin/pedidos/etiquetas';
 import { dinero, listarPedidos } from '@/lib/admin/pedidos/detalle-servidor';
@@ -76,6 +77,11 @@ export default async function PaginaPedidos({
                   <td data-etiqueta="País">{f.country_code}</td>
                   <td data-etiqueta="Estado">
                     <span className="adm-insignia">{ETIQUETA_ESTADO_PEDIDO[f.status] ?? f.status}</span>
+                    {f.status === 'esperando_abono' ? (
+                      <span className={f.wa_follow_up === 'sin_atender' ? 'adm-insignia adm-insignia-aviso' : 'adm-insignia'}>
+                        {ETIQUETA_GESTION[f.wa_follow_up]}
+                      </span>
+                    ) : null}
                   </td>
                   <td data-etiqueta="Pago">{ETIQUETA_METODO_PAGO[f.payment_method] ?? f.payment_method}</td>
                   <td data-etiqueta="Total">{dinero(f.total_customer, f.currency_code)}</td>

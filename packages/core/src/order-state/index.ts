@@ -46,12 +46,13 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
  *   `reembolso_manual_pendiente` con los pagos aprobados. No hay `error_transportadora → requiere_reembolso`: el
  *   reembolso se marca con esa alerta y el pedido queda `cancelado` (terminal: no se puede reenviar a MasterShop).
  */
+/* D-064: `esperando_abono → cancelado`, la hace el admin con motivo porque contra entrega ya no vence sola. */
 export const ORDER_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>> =
   Object.freeze({
     pendiente_pago: ['pagado', 'pago_rechazado', 'expirado'],
     pago_rechazado: ['pendiente_pago', 'expirado'],
     expirado: ['pagado', 'requiere_reembolso'],
-    esperando_abono: ['abono_pagado', 'abandonado'],
+    esperando_abono: ['abono_pagado', 'abandonado', 'cancelado'],
     abandonado: ['abono_pagado', 'requiere_reembolso'],
     pendiente_manual: ['pagado', 'cancelado', 'expirado'],
     pagado: ['enviado_transportadora', 'error_transportadora'],
@@ -147,6 +148,7 @@ export interface TransitionInput {
  */
 const MOTIVO_OBLIGATORIO: readonly (readonly [OrderStatus, OrderStatus])[] = Object.freeze([
   ['error_transportadora', 'cancelado'] as const,
+  ['esperando_abono', 'cancelado'] as const,
 ]);
 
 export function requiereMotivo(from: OrderStatus, to: OrderStatus, actor: string): boolean {

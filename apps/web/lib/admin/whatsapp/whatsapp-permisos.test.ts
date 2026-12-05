@@ -24,16 +24,16 @@ describe('permisos de plantillas de WhatsApp', () => {
 });
 
 describe('permisos del cobro desde el pedido', () => {
-  it('administrador y operador pueden copiar el link y reenviar el cobro', () => {
+  it('administrador y operador pueden confirmar el abono y reenviar el mensaje', () => {
     for (const rol of ['admin', 'operator'] as const) {
-      expect(puede(rol, 'pedidos.copiar_link_cobro'), rol).toBe(true);
+      expect(puede(rol, 'pedidos.confirmar_abono'), rol).toBe(true);
       expect(puede(rol, 'pedidos.reenviar_cobro'), rol).toBe(true);
       expect(puedeVerRuta(rol, '/admin/pedidos/abc'), rol).toBe(true);
     }
   });
 
   it('sin rol o con rol desconocido se niega', () => {
-    expect(puede(null, 'pedidos.copiar_link_cobro')).toBe(false);
+    expect(puede(null, 'pedidos.confirmar_abono')).toBe(false);
     expect(puede('otro' as never, 'pedidos.reenviar_cobro')).toBe(false);
   });
 });

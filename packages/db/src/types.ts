@@ -2247,6 +2247,10 @@ export type Database = {
           total_customer: number
           updated_at: string
           utm: Json
+          wa_follow_up: string
+          cod_manual_confirmed_at: string | null
+          wa_follow_up_at: string | null
+          wa_follow_up_by: string | null
           whatsapp_opt_in: boolean
         }
         Insert: {
@@ -2307,6 +2311,10 @@ export type Database = {
           total_customer: number
           updated_at?: string
           utm?: Json
+          wa_follow_up?: string
+          cod_manual_confirmed_at?: string | null
+          wa_follow_up_at?: string | null
+          wa_follow_up_by?: string | null
           whatsapp_opt_in?: boolean
         }
         Update: {
@@ -2367,6 +2375,10 @@ export type Database = {
           total_customer?: number
           updated_at?: string
           utm?: Json
+          wa_follow_up?: string
+          cod_manual_confirmed_at?: string | null
+          wa_follow_up_at?: string | null
+          wa_follow_up_by?: string | null
           whatsapp_opt_in?: boolean
         }
         Relationships: [
@@ -3986,6 +3998,7 @@ export type Database = {
         Args: { p_celular: string; p_correo: string; p_documento: string }
         Returns: string[]
       }
+      confirmar_abono_manual: { Args: { p: Json }; Returns: Json }
       confirmar_canje: { Args: { p_order_id: string }; Returns: Json }
       confirmar_stock: { Args: { p_order_id: string }; Returns: Json }
       crear_pedido_checkout: { Args: { p: Json }; Returns: Json }

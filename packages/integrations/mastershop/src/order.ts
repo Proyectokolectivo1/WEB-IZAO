@@ -229,6 +229,7 @@ const GATEWAY_LABEL: Readonly<Record<string, string>> = {
   wompi: 'Wompi',
   addi: 'Addi',
   sistecredito: 'Sistecrédito',
+  cod: 'por WhatsApp',
 };
 
 function blankToNull(v: string | null | undefined): string | null {
@@ -416,9 +417,10 @@ export function buildCarrierOrder(order: Order, options: CarrierOrderOptions): B
   const refText = ref === null ? '' : ` ref ${ref}`;
   const notes = [`Pedido web ${order.number}`];
   if (kind === 'cod') {
-    notes.push(
-      `Abono recibido ${formatAmount(order.cod_deposit_amount, order.currency_code)} ${gatewayLabel}${refText}`,
-    );
+    // D-064: se puede despachar sin abono; ahí no hay nada que anotar.
+    if (order.cod_deposit_amount > 0n) {
+      notes.push(`Abono recibido ${formatAmount(order.cod_deposit_amount, order.currency_code)} ${gatewayLabel}${refText}`);
+    }
   } else {
     notes.push(
       `Pago recibido ${formatAmount(order.total_customer, order.currency_code)} ${gatewayLabel}${refText}`,

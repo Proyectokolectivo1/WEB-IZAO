@@ -1,3 +1,4 @@
+import { ETIQUETA_GESTION, GESTIONES_WHATSAPP } from '@/lib/admin/pedidos/cobro';
 import { ETIQUETA_ESTADO_PEDIDO, ETIQUETA_METODO_PAGO } from '@/lib/admin/pedidos/etiquetas';
 import { METODOS_PEDIDO, PAISES_PEDIDO, type FiltrosPedido } from '@/lib/admin/pedidos/filtros';
 import { ORDER_STATUSES } from '@izao/core/order-state';
@@ -50,6 +51,14 @@ export function FiltrosPedidos({ filtros }: { filtros: FiltrosPedido }) {
         vacio="Todos"
         defaultValue={filtros.metodo}
         opciones={METODOS_PEDIDO.map((m) => ({ valor: m, etiqueta: ETIQUETA_METODO_PAGO[m] ?? m }))}
+      />
+      <CampoSelect
+        id="filtro-gestion"
+        name="gestion"
+        etiqueta="Gestión WhatsApp"
+        vacio="Todas"
+        defaultValue={filtros.gestion}
+        opciones={GESTIONES_WHATSAPP.map((g) => ({ valor: g, etiqueta: ETIQUETA_GESTION[g] }))}
       />
       <div className="adm-campo">
         <label htmlFor="filtro-desde" className="adm-etiqueta">

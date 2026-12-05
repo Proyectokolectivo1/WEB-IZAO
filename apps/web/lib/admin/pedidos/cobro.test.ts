@@ -1,46 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
-import { evaluarCobro, urlCobro } from './cobro';
+import { evaluarCobro, leerAbono } from './cobro';
 import { encolarCobro, type ColaCobro } from './cola-cobro';
 
-const AHORA = new Date('2026-10-20T15:00:00Z');
-const futuro = new Date('2026-10-21T15:00:00Z');
-const pasado = new Date('2026-10-19T15:00:00Z');
-const cod = { payment_method: 'cod', status: 'esperando_abono', stock_reserved_until: futuro };
-
 describe('evaluarCobro', () => {
-  it('con reserva y link vigentes se puede copiar y reenviar', () => {
-    const e = evaluarCobro(cod, { expires_at: futuro }, AHORA);
-    expect(e).toMatchObject({ aplica: true, puedeCopiar: true, puedeReenviar: true, motivo: null });
-  });
-
-  it('sin link aún se puede reenviar (el worker lo genera) pero no copiar', () => {
-    expect(evaluarCobro(cod, null, AHORA)).toMatchObject({ puedeCopiar: false, puedeReenviar: true });
-  });
-
-  it('con link vencido no se copia', () => {
-    expect(evaluarCobro(cod, { expires_at: pasado }, AHORA)).toMatchObject({ puedeCopiar: false, linkVigente: false });
-  });
-
-  it('con la reserva vencida no se reenvía ni se copia, y explica por qué', () => {
-    const e = evaluarCobro({ ...cod, stock_reserved_until: pasado }, { expires_at: futuro }, AHORA);
-    expect(e).toMatchObject({ puedeCopiar: false, puedeReenviar: false });
-    expect(e.motivo).toContain('reserva');
-  });
-
-  it('un pedido que no es contra entrega o ya no espera abono no aplica', () => {
-    expect(evaluarCobro({ ...cod, payment_method: 'wompi' }, null, AHORA).aplica).toBe(false);
-    expect(evaluarCobro({ ...cod, status: 'abono_pagado' }, { expires_at: futuro }, AHORA)).toMatchObject({ puedeReenviar: false, puedeCopiar: false });
+  it('aplica solo a contra entrega por confirmar', () => {
+    expect(evaluarCobro({ payment_method: 'cod', status: 'esperando_abono' })).toEqual({ aplica: true, motivo: null });
+    expect(evaluarCobro({ payment_method: 'wompi', status: 'pendiente_pago' }).aplica).toBe(false);
+    expect(evaluarCobro({ payment_method: 'cod', status: 'abono_pagado' }).aplica).toBe(false);
   });
 });
 
-describe('urlCobro', () => {
-  it('arma /{pais}/pagar/{token} sin barras dobles y rechaza países o tokens raros', () => {
-    expect(urlCobro('https://izaoperfumeria.com/', 'CO', 'abcDEF123_-')).toBe('https://izaoperfumeria.com/co/pagar/abcDEF123_-');
-    expect(urlCobro('https://izaoperfumeria.com', 'ec', 'abcDEF123_-')).toBe('https://izaoperfumeria.com/ec/pagar/abcDEF123_-');
-    expect(() => urlCobro('https://x.co', 'CO', '../../etc')).toThrow(RangeError);
-    expect(() => urlCobro('https://x.co', 'CO', 'corto')).toThrow(RangeError);
-    expect(() => urlCobro('https://x.co', 'PE', 'abcDEF123_-')).toThrow(RangeError);
-    expect(() => urlCobro('https://x.co', '../co', 'abcDEF123_-')).toThrow(RangeError);
+describe('leerAbono', () => {
+  it('pesos con o sin separador de miles; dólares con punto o coma', () => {
+    for (const t of ['20000', '20.000', '$ 20.000', '20,000']) expect(leerAbono(t, 'COP')).toBe(20_000n);
+    expect(leerAbono('0', 'COP')).toBe(0n);
+    expect(leerAbono('5,5', 'USD')).toBe(550n);
+    expect(leerAbono('5.50', 'USD')).toBe(550n);
+  });
+
+  it('no adivina montos ambiguos, negativos o vacíos', () => {
+    for (const t of ['', '-1', '20.00', 'abc', '1e5', '20.0000']) expect(leerAbono(t, 'COP')).toBeNull();
+    expect(leerAbono('5.555', 'USD')).toBeNull();
   });
 });
 

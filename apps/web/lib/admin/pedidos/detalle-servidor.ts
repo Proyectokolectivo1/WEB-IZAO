@@ -8,6 +8,7 @@ import { urlEtiquetaSegura } from '@izao/mastershop';
 import type { Cliente } from '../catalogo/taxonomias-servidor';
 import { escaparBusqueda, rangoPagina } from '../crud/comun';
 import { interpretarBusqueda, rangoFechasUtc, type FiltrosPedido } from './filtros';
+import type { GestionWhatsapp } from './cobro';
 import { impresionManualDeEventos, type ImpresionManual } from './impresion-manual';
 
 export type FilaPedidoLista = {
@@ -23,13 +24,14 @@ export type FilaPedidoLista = {
   contact_last_name: string;
   contact_phone_e164: string;
   created_at: string;
+  wa_follow_up: GestionWhatsapp;
 };
 
-const COLUMNAS_LISTA = 'id, number, country_code, currency_code, status, payment_method, total_customer, shipping_city_name, contact_first_name, contact_last_name, contact_phone_e164, created_at';
+const COLUMNAS_LISTA = 'id, number, country_code, currency_code, status, payment_method, total_customer, shipping_city_name, contact_first_name, contact_last_name, contact_phone_e164, created_at, wa_follow_up';
 
 export async function listarPedidos(
   cliente: Cliente,
-  f: Pick<FiltrosPedido, 'q' | 'pagina' | 'estado' | 'pais' | 'metodo' | 'desde' | 'hasta'> & Partial<Pick<FiltrosPedido, 'guia' | 'grupo' | 'novedad'>>,
+  f: Pick<FiltrosPedido, 'q' | 'pagina' | 'estado' | 'pais' | 'metodo' | 'desde' | 'hasta'> & Partial<Pick<FiltrosPedido, 'guia' | 'grupo' | 'novedad' | 'gestion'>>,
 ): Promise<{ filas: FilaPedidoLista[]; total: number }> {
   // Con filtro de guía o novedad se une `shipments` (join interno): solo quedan pedidos con envío.
   const conEnvio = Boolean(f.guia || f.grupo || f.novedad);
@@ -44,6 +46,8 @@ export async function listarPedidos(
   if (f.estado) consulta = consulta.eq('status', f.estado);
   if (f.pais) consulta = consulta.eq('country_code', f.pais);
   if (f.metodo) consulta = consulta.eq('payment_method', f.metodo);
+  // La gestión solo tiene sentido en contra entrega por confirmar.
+  if (f.gestion) consulta = consulta.eq('wa_follow_up', f.gestion).eq('status', 'esperando_abono').eq('payment_method', 'cod');
   const rango = rangoFechasUtc(f);
   if (rango.desde) consulta = consulta.gte('created_at', rango.desde);
   if (rango.hasta) consulta = consulta.lt('created_at', rango.hasta);
@@ -81,14 +85,14 @@ export type DetallePedido = {
     total_customer: number;
     cod_deposit_amount: number;
     cod_collect_amount: number;
-    stock_reserved_until: string | null;
+    wa_follow_up: GestionWhatsapp;
+    wa_follow_up_at: string | null;
     alerts: unknown;
     created_at: string;
     paid_at: string | null;
   };
   items: { id: string; product_id: string | null; imagen: string | null; imagen_grande: string | null; sku: string | null; name_snapshot: string; variant_label: string | null; quantity: number; unit_price: number; line_discount: number }[];
   pagos: { id: string; provider: string; purpose: string; amount: number; status: string; provider_reference: string | null; created_at: string }[];
-  link: { expires_at: string; clicks: number; created_at: string } | null;
   mensajes: {
     id: string;
     status: string;
@@ -157,19 +161,19 @@ function envioPublico(f: Record<string, unknown> | undefined): DetallePedido['en
   };
 }
 
-/** Detalle completo. El token del link NO se lee aquí: solo sale por `linkCobroBd`. */
+/** Detalle completo del pedido. */
 export async function obtenerDetallePedido(cliente: Cliente, id: string): Promise<DetallePedido | null> {
   const { data: pedido, error } = await cliente
     .from('orders')
     .select(
-      'id, number, country_code, currency_code, status, payment_method, contact_first_name, contact_last_name, contact_phone_e164, contact_email, shipping_city_name, shipping_region_name, shipping_address1, shipping_address2, shipping_district, shipping_zip, shipping_notes, document_type, document_number, shipping_cost_real, subtotal, discount_amount, financing_surcharge_amount, total_customer, cod_deposit_amount, cod_collect_amount, stock_reserved_until, alerts, created_at, paid_at',
+      'id, number, country_code, currency_code, status, payment_method, contact_first_name, contact_last_name, contact_phone_e164, contact_email, shipping_city_name, shipping_region_name, shipping_address1, shipping_address2, shipping_district, shipping_zip, shipping_notes, document_type, document_number, shipping_cost_real, subtotal, discount_amount, financing_surcharge_amount, total_customer, cod_deposit_amount, cod_collect_amount, wa_follow_up, wa_follow_up_at, alerts, created_at, paid_at',
     )
     .eq('id', id)
     .maybeSingle();
   if (error) throw new Error('No se pudo leer el pedido.');
   if (!pedido) return null;
 
-  const [items, pagos, links, mensajes, eventos, envios, impresiones] = await Promise.all([
+  const [items, pagos, mensajes, eventos, envios, impresiones] = await Promise.all([
     cliente
       .from('order_items')
       .select('id, product_id, sku, name_snapshot, variant_label, quantity, unit_price, line_discount')
@@ -180,7 +184,6 @@ export async function obtenerDetallePedido(cliente: Cliente, id: string): Promis
       .select('id, provider, purpose, amount, status, provider_reference, created_at')
       .eq('order_id', id)
       .order('created_at', { ascending: true }),
-    cliente.from('pay_links').select('expires_at, clicks, created_at').eq('order_id', id).order('created_at', { ascending: false }).limit(1),
     cliente
       .from('whatsapp_messages')
       .select('id, status, error_code, scheduled_for, sent_at, created_at, whatsapp_templates(key, version)')
@@ -203,7 +206,6 @@ export async function obtenerDetallePedido(cliente: Cliente, id: string): Promis
       .order('created_at', { ascending: false })
       .limit(10),
   ]);
-  const links1 = ok<DetallePedido['link'][]>(links, 'el link de cobro');
   const items1 = ok<Omit<DetallePedido['items'][number], 'imagen' | 'imagen_grande'>[]>(items, 'los productos');
   // Miniatura: imagen principal del producto (solo lectura; sin imagen, la fila queda con un recuadro vacío).
   const idsProducto = [...new Set(items1.map((i) => i.product_id).filter((x): x is string => Boolean(x)))];
@@ -228,7 +230,6 @@ export async function obtenerDetallePedido(cliente: Cliente, id: string): Promis
       imagen_grande: i.product_id ? (imagenGrandeDe.get(i.product_id) ?? null) : null,
     })),
     pagos: ok(pagos, 'los pagos'),
-    link: links1[0] ?? null,
     mensajes: ok(mensajes, 'los mensajes'),
     eventos: eventos1.map(({ payload, ...e }) => ({
       ...e,

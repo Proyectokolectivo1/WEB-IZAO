@@ -556,7 +556,7 @@ describe('mapa de conocimiento', () => {
   it('dice qué existe y qué no; las políticas sin publicar se responden con «aún no tengo esa información»', () => {
     const m = renderizarMapa(datosMapa());
     expect(m).toMatch(/Familias olfativas: Floral, Amaderado, Fresco/);
-    expect(m).toMatch(/Contra entrega: sí, con abono de \$ 10\.000/);
+    expect(m).toMatch(/Contra entrega: sí, un asesor confirma el envío por WhatsApp.*\$ 10\.000/);
     expect(m).toMatch(/Políticas publicadas: Devoluciones y garantías/);
     expect(m).toMatch(/SIN publicar[^\n]*Envíos, Términos y condiciones, Quiénes somos/);
     expect(m).toMatch(/aún no tengo esa información/);

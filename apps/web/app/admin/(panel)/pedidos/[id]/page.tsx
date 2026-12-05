@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ESTADOS_REINTENTO_ENVIO } from '@izao/mastershop';
+import { money, toDecimalString, type CurrencyCode } from '@izao/core/money';
 import { isOrderStatus, puedeTransicionar } from '@izao/core/order-state';
 import { AccionConTexto, AccionSimple, FormularioNota } from '@/components/admin/AccionesPedido';
-import { BotonesCobro } from '@/components/admin/BotonesCobro';
+import { ConfirmacionContraEntrega } from '@/components/admin/ConfirmacionContraEntrega';
 import { FotoProductoPedido } from '@/components/admin/FotoProductoPedido';
-import { evaluarCobro } from '@/lib/admin/pedidos/cobro';
+import { ETIQUETA_GESTION, evaluarCobro } from '@/lib/admin/pedidos/cobro';
 import { enlacesContacto, textoDocumento } from '@/lib/admin/pedidos/contacto';
 import { dinero, obtenerDetallePedido } from '@/lib/admin/pedidos/detalle-servidor';
 import { impresionManualAtendida, textoImpresionManual } from '@/lib/admin/pedidos/impresion-manual';
@@ -24,7 +25,7 @@ import { ETIQUETA_CLAVE, type ClavePlantilla } from '@/lib/admin/whatsapp/etique
 import { requerirAdmin } from '@/lib/auth/guard';
 import { puede } from '@/lib/auth/permissions';
 import { crearClienteServicio } from '@/lib/auth/supabase/servicio';
-import { agregarNota, cancelarPedido, copiarLinkCobro, marcarPagado, reenviarCobro, reimprimirEtiqueta, reintentarEnvio } from '../acciones';
+import { agregarNota, cambiarGestion, cancelarPedido, confirmarAbono, marcarPagado, reenviarCobro, reimprimirEtiqueta, reintentarEnvio } from '../acciones';
 
 export const metadata: Metadata = { title: 'Detalle del pedido' };
 
@@ -47,17 +48,8 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
   const documento = textoDocumento(p.document_type, p.document_number);
   // Las fechas se muestran en la zona del país del pedido (Bogotá para CO; Guayaquil para EC).
   const fecha = formatoFecha(p.country_code === 'EC' ? 'America/Guayaquil' : 'America/Bogota');
-  const cobro = evaluarCobro(
-    {
-      payment_method: p.payment_method,
-      status: p.status,
-      stock_reserved_until: p.stock_reserved_until ? new Date(p.stock_reserved_until) : null,
-    },
-    d.link ? { expires_at: new Date(d.link.expires_at) } : null,
-    new Date(),
-  );
-  const veCobro = p.payment_method === 'cod' && (puede(admin.rol, 'pedidos.copiar_link_cobro') || puede(admin.rol, 'pedidos.reenviar_cobro'));
-
+  const porConfirmar = evaluarCobro(p).aplica;
+  const mensajeAsesor = `Hola ${p.contact_first_name}, te escribimos de Izao Perfumería para confirmar el envío de tu pedido ${p.number} por ${dinero(p.total_customer, p.currency_code)}.`;
   // Qué acciones aplican según el estado (la regla real la vuelve a comprobar el servidor) y el permiso del rol.
   const puedeCancelar = puede(admin.rol, 'pedidos.cancelar') && isOrderStatus(p.status) && puedeTransicionar(p.status, 'cancelado');
   const puedeMarcarPagado = puede(admin.rol, 'pedidos.marcar_pagado') && p.status === 'pendiente_manual';
@@ -183,28 +175,25 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
         </section>
       ) : null}
 
-      {veCobro ? (
+      {porConfirmar ? (
         <section className="adm-form-ancho" aria-labelledby="h-cobro">
-          <h2 id="h-cobro">Cobro del abono</h2>
+          <h2 id="h-cobro">Confirmar contra entrega</h2>
           <p>
-            Abono {dinero(p.cod_deposit_amount, p.currency_code)} · al recibir {dinero(p.cod_collect_amount, p.currency_code)}
-            {d.link ? (
-              <>
-                {' '}
-                · link {cobro.linkVigente ? 'vigente' : 'vencido'} hasta {fecha.format(new Date(d.link.expires_at))} ·{' '}
-                {d.link.clicks} clic{d.link.clicks === 1 ? '' : 's'}
-              </>
-            ) : (
-              ' · aún sin link de cobro'
-            )}
-            {p.stock_reserved_until ? <> · reserva hasta {fecha.format(new Date(p.stock_reserved_until))}</> : null}
+            Total {dinero(p.total_customer, p.currency_code)} · {ETIQUETA_GESTION[p.wa_follow_up]}
+            {p.wa_follow_up_at ? <span className="adm-suave adm-chico"> desde {fecha.format(new Date(p.wa_follow_up_at))}</span> : null}
           </p>
-          <BotonesCobro
-            puedeCopiar={cobro.puedeCopiar && puede(admin.rol, 'pedidos.copiar_link_cobro')}
-            puedeReenviar={cobro.puedeReenviar && puede(admin.rol, 'pedidos.reenviar_cobro')}
-            motivo={cobro.motivo}
-            copiar={copiarLinkCobro.bind(null, p.id)}
+          <ConfirmacionContraEntrega
+            total={String(p.total_customer)}
+            abonoSugerido={toDecimalString(money(BigInt(p.cod_deposit_amount), p.currency_code as CurrencyCode))}
+            moneda={p.currency_code as CurrencyCode}
+            gestion={p.wa_follow_up}
+            enlaceWhatsapp={contacto ? `${contacto.whatsapp}?text=${encodeURIComponent(mensajeAsesor)}` : null}
+            puedeConfirmar={puede(admin.rol, 'pedidos.confirmar_abono')}
+            puedeReenviar={puede(admin.rol, 'pedidos.reenviar_cobro')}
+            puedeGestionar={puede(admin.rol, 'pedidos.gestion')}
+            confirmar={confirmarAbono.bind(null, p.id)}
             reenviar={reenviarCobro.bind(null, p.id)}
+            cambiarGestion={cambiarGestion.bind(null, p.id)}
           />
         </section>
       ) : null}
@@ -351,7 +340,7 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
         <h2 id="h-resumen">Pago y totales</h2>
         <p>
           Método: {ETIQUETA_METODO_PAGO[p.payment_method] ?? p.payment_method}
-          {p.payment_method === 'cod' ? (
+          {p.payment_method === 'cod' && !porConfirmar ? (
             <>
               {' '}
               · abono {dinero(p.cod_deposit_amount, p.currency_code)} · a recaudar al entregar {dinero(p.cod_collect_amount, p.currency_code)}

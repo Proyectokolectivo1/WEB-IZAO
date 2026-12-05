@@ -141,42 +141,25 @@ describe('creación de versión en Meta (POST /{waba_id}/message_templates)', ()
   });
 });
 
-describe('plantillas ya aprobadas en Meta (nombre, idioma y orden de variables idénticos)', () => {
-  const inicial = PLANTILLAS_SEMILLA.find((p) => p.key === 'cobro_abono')!;
-  const conNombre = { ...inicial, meta_template_name: PLANTILLAS_META.cobro_abono!.meta_template_name };
+describe('cobro_abono: mensaje de contra entrega (D-064)', () => {
+  const nueva = { ...PLANTILLAS_SEMILLA.find((p) => p.key === 'cobro_abono')!, meta_template_name: 'cobro_abono_v2' };
 
-  it('cobro_abono = izao_pago_envio_inicial, es_CO, 4 variables (nombre, pedido, abono, link) y sin botón', () => {
-    expect(PLANTILLAS_META.cobro_abono).toEqual({ meta_template_name: 'izao_pago_envio_inicial', language: 'es_CO' });
-    expect(inicial.language).toBe('es_CO');
-    expect(inicial.button_url).toBeNull();
-    expect(inicial.variables_map).toEqual({ '1': 'customer_first_name', '2': 'order_number', '3': 'cod_deposit_amount', '4': 'pay_link_url' });
-    expect(inicial.body_text).toContain('verificar al numero 3161791082');
+  it('solo lleva el nombre, es válida y no tiene botón ni link', () => {
+    expect(validarPlantilla(nueva)).toEqual([]);
+    expect(nueva.variables_map).toEqual({ '1': 'customer_first_name' });
+    const m = mensajePlantilla(nueva, { to: '573001234567', valores: VALORES, tokenBoton: '' });
+    expect(m.template.components).toEqual([{ type: 'body', parameters: [{ type: 'text', text: 'Laura' }] }]);
   });
 
-  it('el mensaje lleva nombre e idioma de Meta y los 4 parámetros en orden, sin componente de botón', () => {
-    const m = mensajePlantilla(conNombre, { to: '573001234567', valores: VALORES, tokenBoton: 'Ab12Cd34Ef' });
-    expect(m.template.name).toBe('izao_pago_envio_inicial');
-    expect(m.template.language).toEqual({ code: 'es_CO' });
-    expect(m.template.components).toEqual([
-      {
-        type: 'body',
-        parameters: ['Laura', 'IZ-CO-000123', '$30.000', 'https://izaoperfumeria.com/co/pagar/Ab12Cd34Ef'].map((text) => ({ type: 'text', text })),
-      },
-    ]);
-  });
-
-  it('el texto aprobado por Meta no bloquea el envío; las reglas de texto siguen al crear versiones', () => {
-    expect(validarEnvio(conNombre)).toEqual([]);
-    const conOriginal = { ...conNombre, body_text: `${conNombre.body_text} Producto original.` };
+  it('el envío no aplica las reglas de texto; crear versiones sí', () => {
+    const conOriginal = { ...nueva, body_text: `${nueva.body_text} Producto original.` };
     expect(validarEnvio(conOriginal)).toEqual([]);
-    expect(validarPlantilla(conOriginal).map((i) => i.codigo)).toContain('TEXTO_NO_PERMITIDO');
     expect(() => solicitudCreacion(conOriginal, VALORES, 'Ab12Cd34Ef')).toThrow(/TEXTO_NO_PERMITIDO/);
   });
 
-  it('el envío sigue exigiendo estructura: variables en orden y mapeadas, nombre e idioma válidos', () => {
-    expect(validarEnvio({ ...conNombre, variables_map: { '1': 'customer_first_name' } }).map((i) => i.codigo)).toContain('VARIABLE_SIN_MAPA');
-    expect(validarEnvio({ ...conNombre, language: 'es-CO' }).map((i) => i.codigo)).toContain('IDIOMA_INVALIDO');
-    expect(() => mensajePlantilla({ ...conNombre, body_text: 'Hola {{2}} y {{1}} listo.' }, { to: '573001234567', valores: VALORES, tokenBoton: 'Ab12Cd34Ef' })).toThrow(RangeError);
+  it('el envío sigue exigiendo estructura: variables mapeadas e idioma válido', () => {
+    expect(validarEnvio({ ...nueva, variables_map: {} }).map((i) => i.codigo)).toContain('VARIABLE_SIN_MAPA');
+    expect(validarEnvio({ ...nueva, language: 'es-CO' }).map((i) => i.codigo)).toContain('IDIOMA_INVALIDO');
   });
 });
 
@@ -204,7 +187,6 @@ describe('recordatorios y aviso de cancelación aprobados en Meta (es_CO, sin bo
 
   it('nombres e idioma de Meta por clave', () => {
     expect(PLANTILLAS_META).toEqual({
-      cobro_abono: { meta_template_name: 'izao_pago_envio_inicial', language: 'es_CO' },
       recordatorio_abono_1: { meta_template_name: 'izao_pago_envio_recordatorio_30m', language: 'es_CO' },
       recordatorio_abono_final: { meta_template_name: 'izao_pago_envio_recordatorio_5h', language: 'es_CO' },
       pedido_cancelado_24h: { meta_template_name: 'izao_pedido_cancelado_24h', language: 'es_CO' },

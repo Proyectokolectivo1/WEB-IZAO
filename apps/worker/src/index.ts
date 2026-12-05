@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import type { Worker } from 'bullmq';
-import { cancelarJobsCod, crearProcesadorCod, dependenciasCodDesdeEnv, programadorCod } from './jobs/cod/index.js';
+import { cancelarJobsCod, crearProcesadorCod, dependenciasCodDesdeEnv } from './jobs/cod/index.js';
 import { barrerPedidos, dependenciasBarridoDesdeEnv, JOB_BARRIDO_PEDIDOS } from './jobs/cod/barrido.js';
 import { crearProcesadorWhatsApp, dependenciasWhatsAppDesdeEnv } from './jobs/whatsapp/evento.js';
 import { crearProcesadorPagos, dependenciasPagosDesdeEnv } from './jobs/payments/index.js';
@@ -76,7 +76,7 @@ async function main(): Promise<void> {
 
   const trabajadores: Worker[] = [worker, workerPagos];
   trabajadores.push(
-    createWorker(QUEUE_NAMES.contraentrega, crearProcesadorCod(dependenciasCodDesdeEnv(programadorCod(colaCod), undefined, recalcularMetricas)),
+    createWorker(QUEUE_NAMES.contraentrega, crearProcesadorCod(dependenciasCodDesdeEnv(recalcularMetricas)),
       connection),
   );
   trabajadores.push(

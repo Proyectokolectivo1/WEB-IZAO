@@ -23,7 +23,7 @@ const ESPERADA: Record<OrderStatus, OrderStatus[]> = {
   pendiente_pago: ['pagado', 'pago_rechazado', 'expirado'],
   pago_rechazado: ['pendiente_pago', 'expirado'],
   expirado: ['pagado', 'requiere_reembolso'],
-  esperando_abono: ['abono_pagado', 'abandonado'],
+  esperando_abono: ['abono_pagado', 'abandonado', 'cancelado'],
   abandonado: ['abono_pagado', 'requiere_reembolso'],
   pendiente_manual: ['pagado', 'cancelado', 'expirado'],
   pagado: ['enviado_transportadora', 'error_transportadora'],
@@ -305,7 +305,7 @@ describe('order-state: D-061 cancelar desde error_transportadora', () => {
   it('invariante: solo se cancela antes de que el paquete esté en tránsito', () => {
     const cancelables = ORDER_STATUSES.filter((s) => puedeTransicionar(s, 'cancelado')).sort();
     expect(cancelables).toEqual(
-      ['en_preparacion', 'enviado_transportadora', 'error_transportadora', 'pendiente_manual', 'requiere_reembolso'].sort(),
+      ['en_preparacion', 'enviado_transportadora', 'error_transportadora', 'esperando_abono', 'pendiente_manual', 'requiere_reembolso'].sort(),
     );
     for (const s of ['en_transito', 'entregado', 'devuelto', 'reclamacion'] as const) {
       expect(puedeTransicionar(s, 'cancelado')).toBe(false);

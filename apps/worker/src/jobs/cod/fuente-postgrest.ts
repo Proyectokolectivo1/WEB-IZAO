@@ -272,12 +272,13 @@ export function crearFuenteCodPostgrest(o: OpcionesPostgrest): FuenteCod & Fuent
         }),
       );
     },
-    async pedidosSinLink(creadosAntes, ahora, limite) {
+    async pedidosSinMensaje(creadosAntes, ahora, limite) {
+      const desde = new Date(ahora.getTime() - 24 * 3600_000);
       return (
         await filas(
           'orders',
           `orders?status=eq.esperando_abono&payment_method=eq.cod&created_at=lt.${encodeURIComponent(creadosAntes.toISOString())}` +
-            `&stock_reserved_until=gt.${encodeURIComponent(ahora.toISOString())}&select=id,pay_links(token)&pay_links=is.null` +
+            `&created_at=gt.${encodeURIComponent(desde.toISOString())}&select=id,whatsapp_messages(id)&whatsapp_messages=is.null` +
             `&order=created_at.asc&limit=${limite}`,
         )
       ).map((f) => String(f.id));

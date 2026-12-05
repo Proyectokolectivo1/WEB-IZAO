@@ -4,11 +4,11 @@ export const ETIQUETA_ESTADO_PEDIDO: Record<string, string> = {
   pendiente_pago: 'Pendiente de pago',
   pago_rechazado: 'Pago rechazado',
   expirado: 'Expirado',
-  esperando_abono: 'Esperando abono',
+  esperando_abono: 'Por confirmar (contra entrega)',
   abandonado: 'Abandonado',
   pendiente_manual: 'Pendiente manual',
   pagado: 'Pagado',
-  abono_pagado: 'Abono pagado',
+  abono_pagado: 'Contra entrega confirmado',
   error_transportadora: 'Error de transportadora',
   enviado_transportadora: 'Enviado a transportadora',
   en_preparacion: 'En preparación',
@@ -38,7 +38,7 @@ export const ETIQUETA_MENSAJE: Record<string, string> = {
 
 export const ETIQUETA_EVENTO: Record<string, string> = {
   status_changed: 'Cambio de estado',
-  cobro_reenvio_solicitado: 'Reenvío de cobro solicitado',
+  cobro_reenvio_solicitado: 'Reenvío del mensaje solicitado',
   reintento_envio_solicitado: 'Reintento de envío a MasterShop',
   nota_interna: 'Nota interna',
   stock_devuelto: 'Stock devuelto al inventario',
@@ -48,6 +48,9 @@ export const ETIQUETA_EVENTO: Record<string, string> = {
 
 /** Motivos de `alerta` con texto propio en la línea de tiempo; los demás se muestran tal cual. */
 export const ETIQUETA_ALERTA: Record<string, string> = {
+  abono_sobre_confirmado: 'El cliente pagó un link anterior después de confirmar a mano: hay que devolverle ese dinero',
+  link_wompi_vivo: 'Hay un link de pago anterior aún activo: si el cliente lo paga, habrá que devolverle ese dinero',
+  plantilla_no_activa: 'No se envió el mensaje: la plantilla de WhatsApp no está aprobada',
   reembolso_manual_pendiente: 'Reembolso manual pendiente',
   impresion_manual_requerida: 'Imprimir la guía a mano: el flete supera el umbral',
   error_transportadora: 'Error de transportadora',

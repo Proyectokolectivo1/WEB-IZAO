@@ -57,8 +57,8 @@ describe('campos obligatorios de las respuestas (20261025191446)', () => {
 
 describe('cancelarPedidoDb', () => {
   it('los estados cancelables salen de order-state y coinciden con la RPC', () => {
-    // D-061 (20261127180000): error_transportadora entra en la lista de la RPC.
-    expect([...ESTADOS_CANCELABLES].sort()).toEqual(['en_preparacion', 'enviado_transportadora', 'error_transportadora', 'pendiente_manual', 'requiere_reembolso']);
+    // D-061 (20261127180000): error_transportadora entra en la lista de la RPC; D-064 (20261204120000): esperando_abono.
+    expect([...ESTADOS_CANCELABLES].sort()).toEqual(['en_preparacion', 'enviado_transportadora', 'error_transportadora', 'esperando_abono', 'pendiente_manual', 'requiere_reembolso']);
   });
 
   it('D-061: desde error_transportadora la respuesta trae el reembolso pendiente y los pagos aprobados', async () => {

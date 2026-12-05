@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
     nota: vi.fn(async () => ({ ok: true as const, mensaje: 'ok' })),
     reintentar: vi.fn(async () => ({ ok: true as const, mensaje: 'ok' })),
     reimprimir: vi.fn(async () => ({ ok: true as const, mensaje: 'ok' })),
+    abono: vi.fn(async () => ({ ok: true as const, mensaje: 'ok' })),
   },
 }));
 
@@ -21,13 +22,14 @@ vi.mock('@/lib/admin/pedidos/externos-servidor', () => ({
   crearCancelarEnMasterShop: () => vi.fn(),
 }));
 vi.mock('@/lib/admin/pedidos/cola-cobro', () => ({ encolarCobro: vi.fn() }));
-vi.mock('@/lib/admin/pedidos/cobro-servidor', () => ({ linkCobroBd: vi.fn(), reenviarCobroBd: vi.fn() }));
+vi.mock('@/lib/admin/pedidos/cobro-servidor', () => ({ cambiarGestionBd: vi.fn(), reenviarCobroBd: vi.fn() }));
 vi.mock('@/lib/admin/pedidos/acciones-servidor', () => ({
   cancelarPedidoBd: m.bd.cancelar,
   marcarPagadoBd: m.bd.pagado,
   agregarNotaBd: m.bd.nota,
   reintentarEnvioBd: m.bd.reintentar,
   reimprimirEtiquetaBd: m.bd.reimprimir,
+  confirmarAbonoBd: m.bd.abono,
 }));
 // El control de permisos real (`puede`) con un rol fijo por prueba.
 vi.mock('@/lib/admin/crud/servidor', () => ({
@@ -37,7 +39,7 @@ vi.mock('@/lib/admin/crud/servidor', () => ({
       : { error: { ok: false, mensaje: 'No tienes permiso para esta acción.' } },
 }));
 
-import { agregarNota, cancelarPedido, marcarPagado, reimprimirEtiqueta, reintentarEnvio } from './acciones';
+import { agregarNota, cancelarPedido, confirmarAbono, marcarPagado, reimprimirEtiqueta, reintentarEnvio } from './acciones';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 
@@ -45,6 +47,7 @@ const ID = '11111111-1111-4111-8111-111111111111';
 const CASOS: { nombre: string; llamar: () => Promise<{ ok: boolean }>; bd: keyof typeof m.bd; operador: boolean }[] = [
   { nombre: 'cancelar', llamar: () => cancelarPedido(ID, 'motivo'), bd: 'cancelar', operador: false },
   { nombre: 'marcar pagado', llamar: () => marcarPagado(ID, 'ref 1'), bd: 'pagado', operador: false },
+  { nombre: 'confirmar abono', llamar: () => confirmarAbono(ID, '10000', ''), bd: 'abono', operador: true },
   { nombre: 'nota interna', llamar: () => agregarNota(ID, 'hola'), bd: 'nota', operador: true },
   { nombre: 'reintentar envío', llamar: () => reintentarEnvio(ID), bd: 'reintentar', operador: true },
   { nombre: 'reimprimir etiqueta', llamar: () => reimprimirEtiqueta(ID), bd: 'reimprimir', operador: true },
