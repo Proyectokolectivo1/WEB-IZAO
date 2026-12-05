@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AtajosPedidos } from '@/components/admin/AtajosPedidos';
 import { FiltrosPedidos, ID_BUSQUEDA_PEDIDOS } from '@/components/admin/FiltrosPedidos';
 import { Paginacion } from '@/components/admin/Paginacion';
+import { enlacesContacto } from '@/lib/admin/pedidos/contacto';
 import { ETIQUETA_ESTADO_PEDIDO, ETIQUETA_METODO_PAGO } from '@/lib/admin/pedidos/etiquetas';
 import { dinero, listarPedidos } from '@/lib/admin/pedidos/detalle-servidor';
 import { leerFiltrosPedido, parametrosDeFiltros } from '@/lib/admin/pedidos/filtros';
@@ -41,6 +42,8 @@ export default async function PaginaPedidos({
             <thead>
               <tr>
                 <th scope="col">Pedido</th>
+                <th scope="col">Cliente</th>
+                <th scope="col">WhatsApp</th>
                 <th scope="col">País</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Pago</th>
@@ -56,6 +59,19 @@ export default async function PaginaPedidos({
                     <Link href={`/admin/pedidos/${f.id}`} data-fila-pedido>
                       {f.number}
                     </Link>
+                  </td>
+                  <td data-etiqueta="Cliente">{[f.contact_first_name, f.contact_last_name].filter(Boolean).join(' ') || '—'}</td>
+                  <td data-etiqueta="WhatsApp">
+                    {(() => {
+                      const contacto = enlacesContacto(f.contact_phone_e164);
+                      return contacto ? (
+                        <a href={contacto.whatsapp} target="_blank" rel="noopener noreferrer">
+                          {f.contact_phone_e164}
+                        </a>
+                      ) : (
+                        f.contact_phone_e164 || '—'
+                      );
+                    })()}
                   </td>
                   <td data-etiqueta="País">{f.country_code}</td>
                   <td data-etiqueta="Estado">
