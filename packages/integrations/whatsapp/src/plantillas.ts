@@ -243,7 +243,6 @@ export function solicitudCreacion(p: PlantillaWhatsApp, ejemplo: ValoresCobro, t
  * idénticos. `recordatorio_abono_2` no existe en Meta: con dos offsets (30 y 300 min) no se usa.
  */
 export const PLANTILLAS_META: Readonly<Partial<Record<ClavePlantillaWa, { meta_template_name: string; language: string }>>> = {
-  cobro_abono: { meta_template_name: 'izao_pago_envio_inicial', language: 'es_CO' },
   recordatorio_abono_1: { meta_template_name: 'izao_pago_envio_recordatorio_30m', language: 'es_CO' },
   recordatorio_abono_final: { meta_template_name: 'izao_pago_envio_recordatorio_5h', language: 'es_CO' },
   pedido_cancelado_24h: { meta_template_name: 'izao_pedido_cancelado_24h', language: 'es_CO' },
@@ -262,19 +261,19 @@ const MAPA_ESTANDAR = {
 
 /**
  * Textos por defecto del *seed*. Los de `PLANTILLAS_META` son copia literal del texto aprobado en Meta (sin pie ni
- * botón; `cobro_abono` lleva además un encabezado fijo); `recordatorio_abono_2` conserva el borrador del Anexo B (D-025).
+ * botón); `cobro_abono` es el texto de D-064; `recordatorio_abono_2` conserva el borrador del Anexo B (D-025).
  */
 export const PLANTILLAS_SEMILLA: ReadonlyArray<Omit<PlantillaWhatsApp, 'meta_template_name'> & { key: ClavePlantillaWa }> = [
   {
-    // Copia literal del texto aprobado en Meta (izao_pago_envio_inicial, encabezado fijo "Cobro de envio", sin botón).
+    // D-064: mensaje único de contra entrega (sin link ni montos). Se crea y aprueba en Meta desde el panel.
     key: 'cobro_abono',
     language: 'es_CO',
     body_text:
-      'Hola {{1}}, recibimos tu pedido #{{2}} en IZAO Perfumería. Para despachar tu pedido bajo la modalidad pago contra entrega, solo te pedimos un abono de {{3}} Como muestra de tu compromiso con recibir el paquete, queremos que estes 100% seguro de tu compra en el siguiente link: {{4}}. Si tienes alguna duda puedes verificar al numero 3161791082. tienes 24 horas para realizar el pago.',
+      '🎉 ¡Excelente elección {{1}}! Tu pedido ya está *casi listo* 🛍️\n\n📲 En breve, uno de nuestros asesores te escribirá para *confirmar tu envío* 🚚💨',
     footer_text: null,
     button_text: null,
     button_url: null,
-    variables_map: MAPA_LINK,
+    variables_map: { '1': 'customer_first_name' },
   },
   {
     // izao_pago_envio_recordatorio_30m

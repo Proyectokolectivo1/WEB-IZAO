@@ -150,7 +150,8 @@ export async function procesarCrear(datos: DatosJobCrear, deps: DepsCarrier): Pr
       creds,
       {
         mode: ajustes.modo,
-        paymentGateway: pago?.provider ?? pedido.payment_method,
+        // D-064: el abono registrado a mano viaja como contra entrega.
+        paymentGateway: pago && pago.provider !== 'manual' ? pago.provider : pedido.payment_method,
         paymentReference: pago?.referencia ?? null,
       },
       pedido.country_code,

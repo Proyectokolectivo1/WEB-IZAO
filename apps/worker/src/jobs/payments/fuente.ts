@@ -38,6 +38,8 @@ export interface PedidoFila {
   currency_code: CurrencyCode;
   payment_method: string;
   stock_state: StockState;
+  /** Contra entrega ya confirmada por un asesor en el panel (D-064). */
+  confirmado_a_mano?: boolean;
 }
 
 export interface CambiosPago {

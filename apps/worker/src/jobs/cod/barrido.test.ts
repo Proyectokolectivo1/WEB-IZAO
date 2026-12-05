@@ -43,24 +43,21 @@ function escenario(o: {
   stockFalla?: string;
   pagos?: PagoFinanciacion[];
   invalidarFalla?: string;
-  falloAviso?: boolean;
 }) {
   const pedidos = new Map(o.pedidos.map((p) => [p.id, p]));
   const transiciones: { id: string; ev: OrderStatusEvent; fechas?: { abandoned_at?: Date } }[] = [];
   const liberados: string[] = [];
   const canjes: string[] = [];
   const encolados: string[] = [];
-  const cancelados: string[] = [];
   const consultas: { sinLink?: [Date, Date, number]; solicitudes?: number } = {};
   const pagos = o.pagos ?? [];
   const invalidadas: string[] = [];
-  const avisos: { id: string; en: Date }[] = [];
   const deps: DepsBarrido = {
     fuente: {
       async pedidosPorVencer() {
         return o.vencer ?? [];
       },
-      async pedidosSinLink(antes, ahora, limite) {
+      async pedidosSinMensaje(antes, ahora, limite) {
         consultas.sinLink = [antes, ahora, limite];
         return o.sinLink ?? [];
       },
@@ -108,14 +105,9 @@ function escenario(o: {
       encolados.push(x);
       return 'encolado';
     },
-    cancelarJobsCod: async (x) => void cancelados.push(x),
-    programarAvisoCancelacion: async (x, en) => {
-      if (o.falloAviso) throw new Error('redis caído');
-      avisos.push({ id: x, en });
-    },
     ahora: () => AHORA,
   };
-  return { deps, pedidos, pagos, invalidadas, transiciones, liberados, canjes, encolados, cancelados, consultas, avisos };
+  return { deps, pedidos, pagos, invalidadas, transiciones, liberados, canjes, encolados, consultas };
 }
 
 describe('barrido de pedidos (cron)', () => {
@@ -127,27 +119,13 @@ describe('barrido de pedidos (cron)', () => {
     ]);
     expect(s.liberados).toEqual([id(1)]);
     expect(s.canjes).toEqual([id(1)]);
-    expect(s.cancelados).toEqual([]);
   });
 
-  it('esperando_abono vencido → abandonado con abandoned_at; cancela los jobs de contra entrega', async () => {
+  it('contra entrega no vence sola, aunque la base la devolviera (D-064)', async () => {
     const s = escenario({ pedidos: [pedido(2, 'esperando_abono')], vencer: [{ order_id: id(2), estado_actual: 'esperando_abono', nuevo_estado: 'abandonado' }] });
-    await barrerPedidos(s.deps);
-    expect(s.transiciones[0]).toMatchObject({ ev: { to_status: 'abandonado' }, fechas: { abandoned_at: AHORA } });
-    expect(s.liberados).toEqual([id(2)]);
-    expect(s.cancelados).toEqual([id(2)]);
-  });
-
-  it('abandono por barrido programa el aviso de cancelación; expirado no; si falla programarlo igual libera', async () => {
-    const s = escenario({ pedidos: [pedido(2, 'esperando_abono')], vencer: [{ order_id: id(2), estado_actual: 'esperando_abono', nuevo_estado: 'abandonado' }] });
-    await barrerPedidos(s.deps);
-    expect(s.avisos).toEqual([{ id: id(2), en: AHORA }]);
-    const t = escenario({ pedidos: [pedido(1, 'pendiente_pago')], vencer: [{ order_id: id(1), estado_actual: 'pendiente_pago', nuevo_estado: 'expirado' }] });
-    await barrerPedidos(t.deps);
-    expect(t.avisos).toEqual([]);
-    const u = escenario({ falloAviso: true, pedidos: [pedido(2, 'esperando_abono')], vencer: [{ order_id: id(2), estado_actual: 'esperando_abono', nuevo_estado: 'abandonado' }] });
-    expect((await barrerPedidos(u.deps)).vencidos).toBe(1);
-    expect(u.liberados).toEqual([id(2)]);
+    expect(await barrerPedidos(s.deps)).toMatchObject({ vencidos: 0, omitidos: 1 });
+    expect(s.transiciones).toEqual([]);
+    expect(s.liberados).toEqual([]);
   });
 
   it('pedido que ya cambió (pagado entre la consulta y el barrido) no se toca', async () => {
@@ -186,7 +164,7 @@ describe('barrido de pedidos (cron)', () => {
     expect(s.canjes).toEqual([id(7)]);
   });
 
-  it('esperando_abono sin pay_links (Redis caído en el checkout): encola cod.iniciar con 2 min de gracia', async () => {
+  it('esperando_abono sin mensaje (Redis caído en el checkout): encola cod.iniciar con 2 min de gracia', async () => {
     const s = escenario({ pedidos: [pedido(8, 'esperando_abono')], sinLink: [id(8)] });
     expect(await barrerPedidos(s.deps)).toMatchObject({ encolados: 1 });
     expect(s.encolados).toEqual([id(8)]);
@@ -323,7 +301,7 @@ describe('barrido: no vence sin conciliar con Wompi (D-059)', () => {
     s.deps.conciliador = c;
     return llamadas;
   }
-  const venceP1 = (estado: OrderStatus = 'pendiente_pago'): PedidoPorVencer[] => [{ order_id: id(1), estado_actual: estado, nuevo_estado: estado === 'esperando_abono' ? 'abandonado' : 'expirado' }];
+  const venceP1 = (): PedidoPorVencer[] => [{ order_id: id(1), estado_actual: 'pendiente_pago', nuevo_estado: 'expirado' }];
 
   it('concilia primero (barrer en cada corrida) y antes de vencer cada pedido; sin pago aprobado → expira como siempre', async () => {
     const s = escenario({ pedidos: [pedido(1, 'pendiente_pago')], vencer: venceP1() });
@@ -345,15 +323,6 @@ describe('barrido: no vence sin conciliar con Wompi (D-059)', () => {
     expect(r).toMatchObject({ vencidos: 0, omitidos: 1 });
     expect(s.pedidos.get(id(1))!.status).toBe('pagado');
     expect(s.transiciones).toEqual([]);
-    expect(s.liberados).toEqual([]);
-  });
-
-  it('abono aprobado (contra entrega): no abandona, no cancela recordatorios ni programa aviso de cancelación', async () => {
-    const s = escenario({ pedidos: [pedido(1, 'esperando_abono')], vencer: venceP1('esperando_abono') });
-    conConciliador(s, () => 'conciliado', (x) => void (s.pedidos.get(x)!.status = 'abono_pagado'));
-    await barrerPedidos(s.deps);
-    expect(s.pedidos.get(id(1))!.status).toBe('abono_pagado');
-    expect(s.avisos).toEqual([]);
     expect(s.liberados).toEqual([]);
   });
 

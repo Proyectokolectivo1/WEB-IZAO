@@ -150,8 +150,9 @@ export type ModuloId = keyof typeof MODULOS;
 export const ACCIONES = {
   'pedidos.ver': TODOS,
   'pedidos.reenviar_cobro': TODOS,
-  /** Copiar el link de cobro del abono (`/{pais}/pagar/{token}`) desde el detalle del pedido (§13.3, §24.1). */
-  'pedidos.copiar_link_cobro': TODOS,
+  /** Contra entrega por WhatsApp (D-064): registrar el abono o continuar sin él, y marcar la gestión. */
+  'pedidos.confirmar_abono': TODOS,
+  'pedidos.gestion': TODOS,
   'pedidos.reintentar_envio': TODOS,
   'pedidos.reimprimir': TODOS,
   'pedidos.nota': TODOS,

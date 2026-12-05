@@ -495,3 +495,13 @@ describe('job wompi.transaccion: abono de contra entrega (purpose cod_deposit, Â
     expect(s.registro.codCancelado).toEqual([]);
   });
 });
+
+describe('D-064: link viejo pagado despuÃ©s de confirmar a mano', () => {
+  it.each(['abono_pagado', 'enviado_transportadora'] as const)('en %s deja alerta y no toma el abono', async (status) => {
+    const s = abono({ pedido: { status, stock_state: 'confirmed', confirmado_a_mano: true } });
+    const r = await s.correr();
+    expect(r.accion).toBe('pago_duplicado');
+    expect(s.registro.alertas).toEqual(['abono_sobre_confirmado']);
+    expect(s.registro.eventos).toEqual([]);
+  });
+});

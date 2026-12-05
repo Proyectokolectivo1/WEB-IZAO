@@ -22,15 +22,15 @@ insert into public.orders (id, country_code, currency_code, contact_first_name, 
 
 select results_eq(
   $$select order_id::text from public.pedidos_por_vencer(now()) where order_id::text like 'd0000000-0000-0000-0000-0000000000a%' order by stock_reserved_until$$,
-  $$values ('d0000000-0000-0000-0000-0000000000a8'), ('d0000000-0000-0000-0000-0000000000a1'), ('d0000000-0000-0000-0000-0000000000a2'), ('d0000000-0000-0000-0000-0000000000a3')$$,
-  'devuelve solo los vencidos en pago_rechazado, pendiente_pago, esperando_abono y pendiente_manual, del mas viejo al mas nuevo');
+  $$values ('d0000000-0000-0000-0000-0000000000a8'), ('d0000000-0000-0000-0000-0000000000a1'), ('d0000000-0000-0000-0000-0000000000a3')$$,
+  'devuelve solo los vencidos en pago_rechazado, pendiente_pago y pendiente_manual (contra entrega no vence, D-064), del mas viejo al mas nuevo');
 select results_eq(
   $$select estado_actual || '>' || nuevo_estado from public.pedidos_por_vencer(now()) where order_id::text like 'd0000000-0000-0000-0000-0000000000a%' order by stock_reserved_until$$,
-  $$values ('pago_rechazado>expirado'), ('pendiente_pago>expirado'), ('esperando_abono>abandonado'), ('pendiente_manual>expirado')$$,
-  'propone el estado nuevo: expirado (rechazado y pendiente_pago), abandonado y expirado (D-002)');
+  $$values ('pago_rechazado>expirado'), ('pendiente_pago>expirado'), ('pendiente_manual>expirado')$$,
+  'propone el estado nuevo: expirado (rechazado y pendiente_pago), y expirado (D-002)');
 select is((select count(*)::int from public.pedidos_por_vencer(now() - interval '150 minutes') where order_id::text like 'd0000000-0000-0000-0000-0000000000a%'), 2,
   'con una fecha anterior vencen solo los dos mas viejos (rechazado y pendiente_pago)');
-select is((select count(*)::int from public.pedidos_por_vencer(now() + interval '2 hours') where order_id::text like 'd0000000-0000-0000-0000-0000000000a%'), 5,
+select is((select count(*)::int from public.pedidos_por_vencer(now() + interval '2 hours') where order_id::text like 'd0000000-0000-0000-0000-0000000000a%'), 4,
   'con una fecha futura vence tambien el que estaba vigente');
 select is((select count(*)::int from public.pedidos_por_vencer(now(), 2)), 2, 'respeta el limite');
 select ok((select pg_get_indexdef('public.orders_stock_reserved_until_idx'::regclass) like '%pago_rechazado%'), 'el indice parcial incluye pago_rechazado');

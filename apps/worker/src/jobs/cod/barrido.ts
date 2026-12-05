@@ -4,13 +4,13 @@
  *      Wompi ya aprobó aunque el webhook no haya llegado. Antes de vencer un pedido se concilian sus pagos; si Wompi
  *      no responde, el vencimiento se pospone hasta `MAX_POSPONER_MS` después de la reserva (luego expira con motivo
  *      `reserva_vencida_sin_conciliar`; un pago tardío aprobado lo reactiva en `wompi-transaccion`).
- *   1. `pedidos_por_vencer`: `pendiente_pago`/`pendiente_manual` → `expirado`, `esperando_abono` → `abandonado`;
- *      libera stock y canje. El pedido se relee y la transición pasa por `transicionar` + `aplicar_transicion_pedido`
+ *   1. `pedidos_por_vencer`: `pendiente_pago`/`pendiente_manual` → `expirado`; libera stock y canje. Contra entrega no
+ *      vence sola (D-064). El pedido se relee y la transición pasa por `transicionar` + `aplicar_transicion_pedido`
  *      (condicional por estado: un pago que llegó en medio gana). Un pago completo aprobado después se reactiva si hay
- *      stock (o `requiere_reembolso`) y el abono tardío igual, en `wompi-transaccion`.
+ *      stock (o `requiere_reembolso`), en `wompi-transaccion`.
  *   2. Reservas huérfanas (`expirado`/`abandonado` con stock reservado): se liberan (las funciones son idempotentes).
- *   3. Contra entrega en `esperando_abono` sin `pay_links` (Redis caído en el checkout): encola `cod.iniciar` con el
- *      mismo id fijo del checkout, así sigue habiendo un solo creador del link.
+ *   3. Contra entrega en `esperando_abono` de las últimas 24 h sin ningún mensaje (Redis caído en el checkout): encola
+ *      `cod.iniciar` con el mismo id fijo del checkout.
  *   4. Solicitudes de Addi abiertas (`created`/`pending`) de pedidos `expirado` → `expired` en la base, condicional al
  *      estado (D-040). Addi no permite cancelar una solicitud pendiente, así que no se llama a su API: si Addi aprueba
  *      después, `addi.callback` deja el pedido en `requiere_reembolso` con alerta `pago_tardio`. Un fallo se reintenta
@@ -29,7 +29,6 @@ import { crearFuentePostgrest } from '../payments/fuente-postgrest.js';
 import { crearFuenteCodPostgrest } from './fuente-postgrest.js';
 import { conRecalculoMetricas, type RecalcularMetricasPedido } from '../metrics/tras-transicion.js';
 import type { FuenteBarrido, FuenteCod, PedidoPorVencer } from './fuente.js';
-import { programadorCod } from './index.js';
 
 export const JOB_BARRIDO_PEDIDOS = 'pedidos.barrido';
 /** Patrón cron (zona del negocio America/Bogota). Debe coincidir con `INTERVALO_CONCILIACION_MS`. */
@@ -37,7 +36,7 @@ export const CRON_BARRIDO_PEDIDOS = '*/2 * * * *';
 
 const LIMITE = 200;
 /** Pedidos más nuevos que esto todavía pueden estar encolándose desde el checkout. */
-const GRACIA_SIN_LINK_MS = 2 * 60_000;
+const GRACIA_SIN_MENSAJE_MS = 2 * 60_000;
 const ACTOR = 'system';
 /** Máximo que se pospone vencer un pedido cuyo pago Wompi no se pudo conciliar (Wompi caído). */
 export const MAX_POSPONER_MS = 60 * 60_000;
@@ -47,10 +46,6 @@ export type ResultadoEncolado = 'encolado' | 'reintentado' | 'existente';
 export interface DepsBarrido {
   fuente: FuenteBarrido & Pick<FuenteCod, 'pedido' | 'aplicarTransicion' | 'liberarStock' | 'liberarCanje'>;
   encolarInicioCod: (orderId: string) => Promise<ResultadoEncolado>;
-  /** Optimización: el abandono programado igual se omite al releer el estado. */
-  cancelarJobsCod?: (orderId: string) => Promise<void>;
-  /** Programa `cod.aviso_cancelacion` (id fijo por pedido) cuando el barrido abandona un pedido contra entrega. */
-  programarAvisoCancelacion?: (orderId: string, en: Date) => Promise<void>;
   /** Conciliación con Wompi (D-059); uno nuevo por corrida (memoriza lo consultado en ella). */
   conciliador?: ConciliadorWompi;
   ahora?: () => Date;
@@ -69,7 +64,7 @@ export interface ResultadoBarrido {
   conciliacion?: ResultadoConciliacion;
 }
 
-const ESTADOS_VENCIBLES = new Set<OrderStatus>(['pendiente_pago', 'pago_rechazado', 'pendiente_manual', 'esperando_abono']);
+const ESTADOS_VENCIBLES = new Set<OrderStatus>(['pendiente_pago', 'pago_rechazado', 'pendiente_manual']);
 
 async function liberar(deps: DepsBarrido, orderId: string): Promise<void> {
   const stock = await deps.fuente.liberarStock(orderId);
@@ -99,13 +94,7 @@ async function vencer(deps: DepsBarrido, f: PedidoPorVencer, ahora: Date): Promi
     console.error(`[worker] barrido: transición no permitida ${desde}→${f.nuevo_estado} (pedido ${p.id})`);
     return 'omitido';
   }
-  const fechas = f.nuevo_estado === 'abandonado' ? { abandoned_at: ahora } : undefined;
-  if (!(await deps.fuente.aplicarTransicion(p.id, t.event, fechas))) return 'omitido';
-  if (desde === 'esperando_abono' && deps.cancelarJobsCod) await deps.cancelarJobsCod(p.id).catch(() => undefined);
-  if (f.nuevo_estado === 'abandonado' && deps.programarAvisoCancelacion) {
-    // Best effort: nunca bloquea liberar el stock.
-    await deps.programarAvisoCancelacion(p.id, ahora).catch(() => console.error(`[worker] barrido: aviso de cancelación sin programar (pedido ${p.id})`));
-  }
+  if (!(await deps.fuente.aplicarTransicion(p.id, t.event))) return 'omitido';
   await liberar(deps, p.id);
   return 'vencido';
 }
@@ -143,7 +132,7 @@ export async function barrerPedidos(deps: DepsBarrido): Promise<ResultadoBarrido
       fallo('liberar', id, e);
     }
   }
-  for (const id of await deps.fuente.pedidosSinLink(new Date(ahora.getTime() - GRACIA_SIN_LINK_MS), ahora, LIMITE)) {
+  for (const id of await deps.fuente.pedidosSinMensaje(new Date(ahora.getTime() - GRACIA_SIN_MENSAJE_MS), ahora, LIMITE)) {
     try {
       if ((await deps.encolarInicioCod(id)) !== 'existente') r.encolados += 1;
     } catch (e) {
@@ -228,8 +217,6 @@ export function dependenciasBarridoDesdeEnv(
   return {
     fuente: conRecalculoMetricas(crearFuenteCodPostgrest(o), recalcularMetricas),
     encolarInicioCod: encoladorInicioCod(colaCod),
-    ...(cancelarJobsCod ? { cancelarJobsCod } : {}),
-    programarAvisoCancelacion: (orderId, en) => programadorCod(colaCod)({ tipo: 'aviso_cancelacion', order_id: orderId, en }),
     conciliador,
   };
 }

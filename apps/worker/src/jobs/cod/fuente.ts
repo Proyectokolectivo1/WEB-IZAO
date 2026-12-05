@@ -104,8 +104,8 @@ export interface PedidoPorVencer {
 /** Lecturas del barrido cron (`pedidos.barrido`). */
 export interface FuenteBarrido {
   pedidosPorVencer(ahora: Date, limite: number): Promise<PedidoPorVencer[]>;
-  /** Contra entrega en `esperando_abono`, creados antes de `creadosAntes`, con la reserva vigente y sin `pay_links`. */
-  pedidosSinLink(creadosAntes: Date, ahora: Date, limite: number): Promise<string[]>;
+  /** Contra entrega en `esperando_abono`, creados antes de `creadosAntes` (y en las 24 h previas a `ahora`), sin mensajes. */
+  pedidosSinMensaje(creadosAntes: Date, ahora: Date, limite: number): Promise<string[]>;
   /** `expirado`/`abandonado` con el stock aún reservado (falla entre la transición y la liberación). */
   reservasHuerfanas(limite: number): Promise<string[]>;
   /**

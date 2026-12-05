@@ -8,6 +8,7 @@ import { ESTADOS_REINTENTO_ENVIO } from '@izao/mastershop';
 import { clienteFalso } from '../crud/cliente-falso';
 import {
   agregarNotaBd,
+  confirmarAbonoBd,
   cancelarPedidoBd,
   marcarPagadoBd,
   reimprimirEtiquetaBd,
@@ -567,5 +568,40 @@ describe('reimprimirEtiquetaBd', () => {
   it('un pedido sin envío no se reimprime', async () => {
     const { cliente } = clienteFalso({ 'orders.select': { data: pedido('pagado') }, 'shipments.select': { data: null } });
     expect((await reimprimirEtiquetaBd({ cliente, ...comun, orderId: ID })).ok).toBe(false);
+  });
+});
+
+describe('confirmarAbonoBd (D-064)', () => {
+  const base = () => clienteFalso({ 'orders.select': { data: pedido('esperando_abono', { currency_code: 'COP' }) } }).cliente;
+  const ok = (abono: string, recaudo: string) => vi.fn(async () => ({ ok: true as const, abono, recaudo }));
+  const extras = () => ({ ...comun, orderId: ID, recalcular: async () => undefined, encolarEnvio: vi.fn(async () => 'encolado' as const) });
+
+  it('abono parcial: lo manda en unidad menor, encola MasterShop y audita', async () => {
+    const confirmar = ok('20000', '80000');
+    const x = extras();
+    const r = await confirmarAbonoBd({ cliente: base(), ...x, abono: '20.000', referencia: ' Nequi 123 ', confirmar });
+    expect(r.ok).toBe(true);
+    expect(confirmar).toHaveBeenCalledWith({ order_id: ID, actor: 'admin:u1', abono: 20_000n, referencia: 'Nequi 123' });
+    expect(x.encolarEnvio).toHaveBeenCalledWith(ID, 'abono_pagado');
+    expect(auditar.mock.calls[0]![0]).toMatchObject({ accion: 'pedido.abono_confirmado' });
+  });
+
+  it('sin abono queda auditado como tal', async () => {
+    const confirmar = ok('0', '100000');
+    await confirmarAbonoBd({ cliente: base(), ...extras(), abono: '0', referencia: '', confirmar });
+    expect(confirmar).toHaveBeenCalledWith({ order_id: ID, actor: 'admin:u1', abono: 0n });
+    expect(auditar.mock.calls[0]![0]).toMatchObject({ accion: 'pedido.confirmado_sin_abono' });
+  });
+
+  it('monto inválido, otro estado o rechazo de la base: no encola ni audita', async () => {
+    const rechazo = vi.fn(async () => ({ ok: false as const, motivo: 'abono_excede_total' as const }));
+    const otroEstado = clienteFalso({ 'orders.select': { data: pedido('abono_pagado', { currency_code: 'COP' }) } }).cliente;
+    for (const [cliente, abono] of [[base(), 'abc'], [otroEstado, '1000'], [base(), '999999']] as const) {
+      const x = extras();
+      expect((await confirmarAbonoBd({ cliente, ...x, abono, referencia: '', confirmar: rechazo })).ok).toBe(false);
+      expect(x.encolarEnvio).not.toHaveBeenCalled();
+    }
+    expect(rechazo).toHaveBeenCalledTimes(1);
+    expect(auditar).not.toHaveBeenCalled();
   });
 });

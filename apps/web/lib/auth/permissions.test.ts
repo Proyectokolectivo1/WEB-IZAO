@@ -59,7 +59,8 @@ describe('permisos por acción (§24.3)', () => {
     for (const a of [
       'pedidos.ver',
       'pedidos.reenviar_cobro',
-      'pedidos.copiar_link_cobro',
+      'pedidos.confirmar_abono',
+      'pedidos.gestion',
       'pedidos.reintentar_envio',
       'pedidos.reimprimir',
       'pedidos.nota',

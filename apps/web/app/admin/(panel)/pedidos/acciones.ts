@@ -3,33 +3,18 @@
 import { revalidatePath } from 'next/cache';
 import { adminDeAccion } from '@/lib/admin/crud/servidor';
 import { encolarCobro } from '@/lib/admin/pedidos/cola-cobro';
-import { linkCobroBd, reenviarCobroBd } from '@/lib/admin/pedidos/cobro-servidor';
+import { cambiarGestionBd, reenviarCobroBd } from '@/lib/admin/pedidos/cobro-servidor';
 import { reintentarEnvioMasterShop } from '@/app/api/webhooks/mastershop/cola';
-import { agregarNotaBd, cancelarPedidoBd, marcarPagadoBd, reimprimirEtiquetaBd, reintentarEnvioBd, type ResultadoPedido } from '@/lib/admin/pedidos/acciones-servidor';
+import { agregarNotaBd, cancelarPedidoBd, confirmarAbonoBd, marcarPagadoBd, reimprimirEtiquetaBd, reintentarEnvioBd, type ResultadoPedido } from '@/lib/admin/pedidos/acciones-servidor';
 import { confirmarStockPedido, crearCancelarEnMasterShop } from '@/lib/admin/pedidos/externos-servidor';
 import { ipDelCliente } from '@/lib/auth/cabeceras';
 import type { AccionId } from '@/lib/auth/permissions';
 import { crearClienteServicio } from '@/lib/auth/supabase/servicio';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export type RespuestaCobro = { ok: true; mensaje?: string; url?: string } | { ok: false; mensaje: string };
+export type RespuestaCobro = { ok: true; mensaje?: string } | { ok: false; mensaje: string };
 
-/** Copiar link de cobro: operador y administrador (§24.3). */
-export async function copiarLinkCobro(orderId: string): Promise<RespuestaCobro> {
-  const entrada = await adminDeAccion('pedidos', 'pedidos.copiar_link_cobro');
-  if ('error' in entrada) return { ok: false, mensaje: entrada.error.mensaje ?? 'No tienes permiso para esta acción.' };
-  if (!UUID.test(orderId)) return { ok: false, mensaje: 'Identificador no válido.' };
-  const r = await linkCobroBd({
-    cliente: crearClienteServicio(),
-    orderId,
-    actor: entrada.admin.userId,
-    ip: await ipDelCliente(),
-    origen: process.env.SITE_URL ?? 'https://izaoperfumeria.com',
-  });
-  return r;
-}
-
-/** Reenviar cobro: operador y administrador (§24.3). */
+/** Reenviar el mensaje de contra entrega: operador y administrador. */
 export async function reenviarCobro(orderId: string): Promise<RespuestaCobro> {
   const entrada = await adminDeAccion('pedidos', 'pedidos.reenviar_cobro');
   if ('error' in entrada) return { ok: false, mensaje: entrada.error.mensaje ?? 'No tienes permiso para esta acción.' };
@@ -105,4 +90,19 @@ export async function reintentarEnvio(orderId: string): Promise<ResultadoPedido>
 /** Reimprimir la etiqueta: operador y administrador. */
 export async function reimprimirEtiqueta(orderId: string): Promise<ResultadoPedido> {
   return conPermiso('pedidos.reimprimir', orderId, (e) => reimprimirEtiquetaBd({ ...e, orderId }));
+}
+
+/** Confirmar contra entrega con abono manual o sin abono (D-064): operador y administrador. */
+export async function confirmarAbono(orderId: string, abono: string, referencia: string): Promise<ResultadoPedido> {
+  return conPermiso('pedidos.confirmar_abono', orderId, (e) =>
+    confirmarAbonoBd({ ...e, orderId, abono, referencia, encolarEnvio: (id, estado) => reintentarEnvioMasterShop(id, estado) }),
+  );
+}
+
+/** Gestión del cliente por WhatsApp: operador y administrador. */
+export async function cambiarGestion(orderId: string, gestion: string): Promise<ResultadoPedido> {
+  return conPermiso('pedidos.gestion', orderId, async (e) => {
+    const r = await cambiarGestionBd({ ...e, orderId, gestion });
+    return r.ok ? { ok: true, mensaje: r.mensaje } : { ok: false, mensaje: r.mensaje };
+  });
 }

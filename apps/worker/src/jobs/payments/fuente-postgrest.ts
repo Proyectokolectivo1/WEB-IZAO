@@ -95,7 +95,7 @@ function fuenteDeProveedor(c: ClientePostgrest, proveedor: 'wompi' | 'addi'): Fu
     async pedido(orderId) {
       const [f] = await filas(
         'orders',
-        `orders?id=${eq(orderId)}&select=id,number,status,country_code,currency_code,payment_method,stock_state`,
+        `orders?id=${eq(orderId)}&select=id,number,status,country_code,currency_code,payment_method,stock_state,cod_manual_confirmed_at`,
       );
       if (!f) return null;
       return {
@@ -106,6 +106,7 @@ function fuenteDeProveedor(c: ClientePostgrest, proveedor: 'wompi' | 'addi'): Fu
         currency_code: f.currency_code as CurrencyCode,
         payment_method: String(f.payment_method),
         stock_state: f.stock_state as StockState,
+        confirmado_a_mano: f.cod_manual_confirmed_at != null,
       };
     },
     async actualizarPago(id, c) {

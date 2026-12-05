@@ -72,3 +72,7 @@ En curso: abono de contra entrega + WhatsApp (izao-pagos). Siguiente: izao-logis
 ```text
 Eres el LÍDER técnico de Izao Perfumería. Lee solo CLAUDE.md, docs/ESTADO.md, docs/EQUIPO.md y el último docs/fases/oleada-N.md; no leas la especificación completa. Revisa docs/estado/*.md para ver el punto de retoma de cada agente y `git log --oneline | head -20`. Resume en 10 líneas dónde estamos y qué sigue; espera mi aprobación antes de crear el equipo de la oleada. Mismas reglas: tú coordinas, no implementas; máximo 4 compañeros; revisión de izao-revisor antes de cerrar; el VPS solo por el MCP contabo.
 ```
+
+## Avance 2026-12-04 (D-064: contra entrega por WhatsApp)
+
+Migración aplicada y PR 25 fusionado para desplegar. **Pendiente del dueño:** versión nueva de la plantilla `cobro_abono` aprobada en Meta (hasta entonces no sale mensaje automático). Sin verificación visual del panel. Detalle en D-064.

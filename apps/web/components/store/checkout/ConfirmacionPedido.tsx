@@ -52,9 +52,8 @@ export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio }: Props
     precio(pedido.total),
   );
   const enlaceWa = enlaceWhatsapp(whatsappAsesor, mensajeWa);
-  // El abono pasa siempre por el link de marca (cuenta el clic y valida la vigencia); el resto va directo a la pasarela.
+  // Contra entrega se cierra por WhatsApp con un asesor (D-064): aquí no hay link de abono.
   const pago = pedido.pagoPendiente?.proposito === 'cod_deposit' ? null : pedido.pagoPendiente;
-  const enlaceAbono = pedido.estado === 'esperando_abono' && pedido.tokenAbono ? `/${pais}/pagar/${pedido.tokenAbono}` : null;
 
   return (
     <article className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16">
@@ -71,11 +70,6 @@ export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio }: Props
         {texto ? <p className="max-w-xl pt-4 text-lg text-ink/90">{texto}</p> : null}
 
         <div className="flex flex-wrap gap-3 pt-8">
-          {enlaceAbono ? (
-            <a href={enlaceAbono} data-testid="pagar-abono" className={clasesBoton({ tamano: 'lg' })}>
-              {TC.pedido.pagarAbono}
-            </a>
-          ) : null}
           {pago ? (
             <a href={pago.url} className={clasesBoton({ tamano: 'lg' })}>
               {TC.pedido.continuarPago}

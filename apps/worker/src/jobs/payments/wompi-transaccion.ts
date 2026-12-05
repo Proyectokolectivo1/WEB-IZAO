@@ -175,6 +175,11 @@ async function aprobarAbono(
   ahora: Date,
 ): Promise<ResultadoJob> {
   const { fuente } = deps;
+  // D-064: el asesor ya fijó el recaudo; un link viejo pagado después sería cobrar dos veces. Se devuelve a mano.
+  if (pedido.confirmado_a_mano && pedido.status !== 'cancelado') {
+    await fuente.registrarAlerta(pedido.id, 'abono_sobre_confirmado', ref);
+    return terminar('pago_duplicado', pedido.id, false);
+  }
   if (await duplicado(deps, pedido, pago, ref)) return terminar('pago_duplicado', pedido.id, false);
 
   const continuar = async (accion: AccionPago): Promise<ResultadoJob> => {

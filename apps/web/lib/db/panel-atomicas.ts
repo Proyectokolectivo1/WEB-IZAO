@@ -115,6 +115,33 @@ export async function cancelarPedidoDb(entrada: EntradaCancelar): Promise<Result
   return llamarRpc('cancelar_pedido', { p }, cancelarSchema);
 }
 
+// ── Confirmar contra entrega ────────────────────────────────────────────────────────────────────
+
+const confirmarAbonoSchema = z.union([
+  z.object({ ok: z.literal(true), abono: z.string(), recaudo: z.string() }),
+  z.object({
+    ok: z.literal(false),
+    motivo: z.enum(['datos_invalidos', 'pedido_inexistente', 'estado_cambiado', 'abono_excede_total', 'pago_ya_registrado', 'sin_stock']),
+    status_actual: estado.optional(),
+  }),
+]);
+export type ResultadoConfirmarAbono = z.infer<typeof confirmarAbonoSchema>;
+
+export const entradaConfirmarAbonoSchema = z.object({
+  order_id: z.guid(),
+  actor: z.string().regex(/^admin:.+$/),
+  /** Unidad menor; `0n` = continuar sin abono. */
+  abono: z.bigint().nonnegative().transform(String),
+  referencia: z.string().trim().max(200).optional(),
+});
+export type EntradaConfirmarAbono = z.input<typeof entradaConfirmarAbonoSchema>;
+
+/** Abono (o sin abono), stock, canje y paso a `abono_pagado` en una transacción (D-064). */
+export async function confirmarAbonoDb(entrada: EntradaConfirmarAbono): Promise<ResultadoConfirmarAbono> {
+  const p = entradaConfirmarAbonoSchema.parse(entrada);
+  return llamarRpc('confirmar_abono_manual', { p }, confirmarAbonoSchema);
+}
+
 // ── Publicar página ─────────────────────────────────────────────────────────────────────────────
 
 export const entradaPaginaSchema = z.object({

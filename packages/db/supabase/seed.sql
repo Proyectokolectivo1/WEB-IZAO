@@ -41,7 +41,7 @@ insert into public.payment_method_settings (country_code, method, is_enabled, so
   ('CO', 'wompi', false, 1, 'Wompi', 'Paga en línea con Wompi.', 2.65, 700, 19),
   ('CO', 'addi', false, 2, 'Addi', 'Paga a cuotas con Addi. Incluye un cargo por financiación.', 0, 0, 0),
   ('CO', 'sistecredito', false, 3, 'Sistecrédito', 'Paga a cuotas con Sistecrédito. Incluye un cargo por financiación.', 0, 0, 0),
-  ('CO', 'cod', false, 4, 'Contra entrega', 'Haz un abono por WhatsApp y paga el resto al recibir.', 0, 0, 0)
+  ('CO', 'cod', false, 4, 'Contra entrega', 'Un asesor confirma tu envío por WhatsApp y pagas al recibir.', 0, 0, 0)
 on conflict (country_code, method) do nothing;
 
 -- §8.1 paleta y §8.2 pareja tipográfica por defecto
@@ -122,6 +122,15 @@ from (values
   ('recordatorio_abono_final', E'{{1}}, tu pedido {{2}} se libera el {{5}} si no recibimos el abono de {{3}}.\nSi aún lo quieres, hazlo desde el botón y lo despachamos de inmediato.')
 ) as t(key, body)
 on conflict (key, country_code, version) do nothing;
+
+-- D-064: el mensaje de contra entrega ya no lleva link ni montos (solo sobre el borrador sembrado arriba).
+update public.whatsapp_templates
+   set body_text = E'🎉 ¡Excelente elección {{1}}! Tu pedido ya está *casi listo* 🛍️
+
+📲 En breve, uno de nuestros asesores te escribirá para *confirmar tu envío* 🚚💨',
+       language = 'es_CO', footer_text = null, button_text = null, button_url = null,
+       variables_map = '{"1":"customer_first_name"}'::jsonb
+ where key = 'cobro_abono' and country_code = 'CO' and version = 1 and meta_status = 'draft' and meta_template_id is null;
 
 commit;
 
