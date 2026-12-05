@@ -19,10 +19,13 @@ export type FilaPedidoLista = {
   payment_method: string;
   total_customer: number;
   shipping_city_name: string | null;
+  contact_first_name: string;
+  contact_last_name: string;
+  contact_phone_e164: string;
   created_at: string;
 };
 
-const COLUMNAS_LISTA = 'id, number, country_code, currency_code, status, payment_method, total_customer, shipping_city_name, created_at';
+const COLUMNAS_LISTA = 'id, number, country_code, currency_code, status, payment_method, total_customer, shipping_city_name, contact_first_name, contact_last_name, contact_phone_e164, created_at';
 
 export async function listarPedidos(
   cliente: Cliente,
