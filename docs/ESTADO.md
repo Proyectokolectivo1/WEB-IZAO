@@ -75,4 +75,4 @@ Eres el LÍDER técnico de Izao Perfumería. Lee solo CLAUDE.md, docs/ESTADO.md,
 
 ## Avance 2026-12-04 (D-064: contra entrega por WhatsApp)
 
-Código y pruebas listos, **sin commit ni despliegue**. Pendiente (cada paso con aprobación del dueño): plantilla `cobro_abono` nueva aprobada en Meta → migración `20261204120000` en Supabase → desplegar web y worker. Sin verificación visual del panel. Detalle en D-064.
+Migración aplicada y PR 25 fusionado para desplegar. **Pendiente del dueño:** versión nueva de la plantilla `cobro_abono` aprobada en Meta (hasta entonces no sale mensaje automático). Sin verificación visual del panel. Detalle en D-064.
