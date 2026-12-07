@@ -126,6 +126,7 @@ function sondasReales(fetchImpl: typeof fetch): Record<ProveedorId, Sonda> {
     meta_pixel: sondaSoloFormato('meta_pixel'),
     ga4: sondaSoloFormato('ga4'),
     tiktok_pixel: sondaSoloFormato('tiktok_pixel'),
+    correo: sondaSoloFormato('correo'),
 
     async openrouter({ valores }) {
       // GET /api/v1/key: informa de la llave actual; con una llave inválida responde 401 (doc de OpenRouter, «Get current API key»).
@@ -152,7 +153,7 @@ function sondasReales(fetchImpl: typeof fetch): Record<ProveedorId, Sonda> {
 }
 
 export function crearSondas(modo: ModoIntegraciones, fetchImpl: typeof fetch = fetch): Record<ProveedorId, Sonda> {
-  const base = modo === 'mock' ? { wompi: sondaMock('wompi'), mastershop: sondaMock('mastershop'), whatsapp: sondaMock('whatsapp'), openrouter: sondaMock('openrouter'), meta_ads: sondaMock('meta_ads'), meta_pixel: sondaMock('meta_pixel'), ga4: sondaMock('ga4'), tiktok_pixel: sondaMock('tiktok_pixel') } : sondasReales(fetchImpl);
+  const base = modo === 'mock' ? { wompi: sondaMock('wompi'), mastershop: sondaMock('mastershop'), whatsapp: sondaMock('whatsapp'), openrouter: sondaMock('openrouter'), meta_ads: sondaMock('meta_ads'), meta_pixel: sondaMock('meta_pixel'), ga4: sondaMock('ga4'), tiktok_pixel: sondaMock('tiktok_pixel'), correo: sondaMock('correo') } : sondasReales(fetchImpl);
   // Defensa final: lo que devuelva una sonda se limpia de secretos y se acota.
   const salida = {} as Record<ProveedorId, Sonda>;
   for (const id of Object.keys(base) as ProveedorId[]) {

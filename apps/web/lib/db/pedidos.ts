@@ -27,7 +27,8 @@ export const entradaTransicionSchema = z.object({
       abandoned_at: fecha,
       sent_to_carrier_at: fecha,
       delivered_at: fecha,
-      cancelled_at: fecha,
+      /** `null` borra la fecha al corregir un pedido que sí salió (D-065). */
+      cancelled_at: fecha.nullable(),
     })
     .partial()
     .strict()

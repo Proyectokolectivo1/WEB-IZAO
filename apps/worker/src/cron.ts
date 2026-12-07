@@ -4,6 +4,7 @@ import { CRON_BILLETERA_MASTERSHOP, CRON_POLLING_MASTERSHOP, JOB_BILLETERA_MASTE
 import { JOB_METRICS_RECOMPUTE_RECENT } from './jobs/metrics/recalcular-dia.js';
 import { CRON_MEDIA_BORRAR_ARCHIVOS, JOB_MEDIA_BORRAR_ARCHIVOS } from './jobs/media/borrar-archivos.js';
 import { CRON_CHAT_PURGAR, JOB_CHAT_PURGAR } from './jobs/chat/purgar-conversaciones.js';
+import { CRON_AVISO_CORREO, JOB_AVISO_CORREO } from './jobs/correo/aviso-pedidos.js';
 import { JOB_PURGAR_AUDIT_LOG } from './jobs/purgar-audit-log.js';
 
 /**
@@ -50,6 +51,12 @@ export async function registrarCron(colaSistema: Queue): Promise<void> {
     JOB_MEDIA_BORRAR_ARCHIVOS,
     { pattern: CRON_MEDIA_BORRAR_ARCHIVOS, tz: 'America/Bogota' },
     { name: JOB_MEDIA_BORRAR_ARCHIVOS, data: {} },
+  );
+  // Aviso por correo de pedidos nuevos (D-065), cada minuto; idempotente.
+  await colaSistema.upsertJobScheduler(
+    JOB_AVISO_CORREO,
+    { pattern: CRON_AVISO_CORREO, tz: 'America/Bogota' },
+    { name: JOB_AVISO_CORREO, data: {} },
   );
   // Retención del chatbot (180 días): borra conversaciones viejas por lotes, 03:45 Bogotá; idempotente.
   await colaSistema.upsertJobScheduler(

@@ -197,3 +197,10 @@ describe('planInternalTransition', () => {
     }
   });
 });
+
+describe('Cancelada con guía (D-065)', () => {
+  it('no cancela un pedido que ya tiene guía', () => {
+    expect(planInternalTransition('en_preparacion', 9, { conGuia: true })).toMatchObject({ kind: 'no_aplicable', alerta: { codigo: 'cancelada_con_guia' } });
+    expect(planInternalTransition('en_preparacion', 9)).toMatchObject({ kind: 'transicion', target: 'cancelado' });
+  });
+});

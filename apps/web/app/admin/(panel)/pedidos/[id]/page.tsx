@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ESTADOS_REINTENTO_ENVIO } from '@izao/mastershop';
 import { money, toDecimalString, type CurrencyCode } from '@izao/core/money';
-import { isOrderStatus, puedeTransicionar } from '@izao/core/order-state';
+import { destinosCorreccion, isOrderStatus, puedeTransicionar } from '@izao/core/order-state';
+import { CambiarEstadoPedido } from '@/components/admin/CambiarEstadoPedido';
 import { AccionConTexto, AccionSimple, FormularioNota } from '@/components/admin/AccionesPedido';
 import { ConfirmacionContraEntrega } from '@/components/admin/ConfirmacionContraEntrega';
 import { FotoProductoPedido } from '@/components/admin/FotoProductoPedido';
@@ -25,7 +26,7 @@ import { ETIQUETA_CLAVE, type ClavePlantilla } from '@/lib/admin/whatsapp/etique
 import { requerirAdmin } from '@/lib/auth/guard';
 import { puede } from '@/lib/auth/permissions';
 import { crearClienteServicio } from '@/lib/auth/supabase/servicio';
-import { agregarNota, cambiarGestion, cancelarPedido, confirmarAbono, marcarPagado, reenviarCobro, reimprimirEtiqueta, reintentarEnvio } from '../acciones';
+import { agregarNota, cambiarEstado, cambiarGestion, cancelarPedido, confirmarAbono, marcarPagado, reenviarCobro, reimprimirEtiqueta, reintentarEnvio } from '../acciones';
 
 export const metadata: Metadata = { title: 'Detalle del pedido' };
 
@@ -141,6 +142,20 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
           <p className="adm-suave adm-chico">Cancelar y marcar como pagado los hace un administrador.</p>
         ) : null}
       </section>
+
+      {puede(admin.rol, 'pedidos.cambiar_estado') ? (
+        <section className="adm-form-ancho" aria-labelledby="h-estado">
+          <h2 id="h-estado">Cambiar estado</h2>
+          <CambiarEstadoPedido
+            opciones={destinosCorreccion({
+              status: p.status,
+              contraEntrega: p.payment_method === 'cod',
+              confirmado: p.paid_at !== null || Boolean(d.envio?.tracking_code),
+            }).map((valor) => ({ valor, etiqueta: ETIQUETA_ESTADO_PEDIDO[valor] ?? valor }))}
+            accion={cambiarEstado.bind(null, p.id)}
+          />
+        </section>
+      ) : null}
 
       {d.envio ? (
         <section className="adm-form-ancho" aria-labelledby="h-envio">

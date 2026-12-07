@@ -83,7 +83,8 @@ export async function procesarSync(datos: DatosJobSync, deps: DepsCarrier): Prom
 
   const actualizado = await guardarRemoto(deps, pedido.id, pedido.number, envio, remoto, datos.origen);
   const tarifaCambio = (envio?.shipping_rate ?? null) !== remoto.shippingRate;
-  const plan = planInternalTransition(pedido.status, remoto.statusId);
+  const conGuia = Boolean(actualizado.tracking_code || envio?.tracking_code);
+  const plan = planInternalTransition(pedido.status, remoto.statusId, { conGuia });
   let resultado: ResultadoSync = { accion: 'sin_cambio', order_id: pedido.id };
   const pasos: string[] = [];
 
@@ -103,7 +104,11 @@ export async function procesarSync(datos: DatosJobSync, deps: DepsCarrier): Prom
     }
     if (resultado.accion !== 'movido_por_otro') resultado = { accion: 'transicionado', order_id: pedido.id, pasos };
   } else if (plan.kind !== 'sin_cambio') {
-    await deps.fuente.registrarEvento(pedido.id, 'alerta', actor, { motivo: 'sincronizacion', ...plan.alerta });
+    const conGuiaCancelada = plan.alerta.codigo === 'cancelada_con_guia';
+    // La de «cancelada con guía» se anota una sola vez: el polling la vería cada 10 minutos.
+    if (!conGuiaCancelada || envio?.provider_status_id !== remoto.statusId) {
+      await deps.fuente.registrarEvento(pedido.id, 'alerta', actor, { motivo: conGuiaCancelada ? 'cancelada_con_guia' : 'sincronizacion', ...plan.alerta });
+    }
     resultado = { accion: 'alerta', order_id: pedido.id };
   }
   // Cada transición aplicada ya encoló el recálculo (fuente envuelta con `conRecalculoMetricas`); la tarifa
