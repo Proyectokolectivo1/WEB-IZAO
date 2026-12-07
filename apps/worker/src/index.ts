@@ -34,6 +34,7 @@ import {
 import { combinarTrasTransicion, encolarCapiDesdeEnv } from './jobs/meta/tras-transicion.js';
 import { borrarArchivosPendientes, dependenciasBorradosDesdeEnv, JOB_MEDIA_BORRAR_ARCHIVOS } from './jobs/media/borrar-archivos.js';
 import { dependenciasChatDesdeEnv, JOB_CHAT_PURGAR, purgarConversacionesChat } from './jobs/chat/purgar-conversaciones.js';
+import { avisarPedidosNuevos, dependenciasAvisoCorreoDesdeEnv, JOB_AVISO_CORREO } from './jobs/correo/aviso-pedidos.js';
 import { registrarCron } from './cron.js';
 import { createConnection, createQueue, createWorker, crearProcesadorSistema, QUEUE_NAMES } from './queues.js';
 
@@ -54,6 +55,7 @@ async function main(): Promise<void> {
       [JOB_METRICS_RECOMPUTE_RECENT]: crearManejadorRecalculoReciente(cola),
       [JOB_META_CAPI_PURCHASE]: crearManejadorCapiCompra(dependenciasConversionesDesdeEnv()),
       [JOB_MEDIA_BORRAR_ARCHIVOS]: async () => borrarArchivosPendientes(dependenciasBorradosDesdeEnv()),
+      [JOB_AVISO_CORREO]: async () => avisarPedidosNuevos(dependenciasAvisoCorreoDesdeEnv()),
       [JOB_CHAT_PURGAR]: async () => purgarConversacionesChat(dependenciasChatDesdeEnv()),
       [JOB_BARRIDO_PEDIDOS]: async () =>
         barrerPedidos(

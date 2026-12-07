@@ -159,7 +159,9 @@ export type CarrierSyncAlertCode =
   /** No hay transición válida (p. ej. 9 Cancelada con el pedido en tránsito). */
   | 'sin_camino'
   /** `id_status` que no está en la tabla de §14.6. */
-  | 'estado_desconocido';
+  | 'estado_desconocido'
+  /** MasterShop dice «Cancelada» pero el pedido ya tiene guía (D-065): no se cancela solo. */
+  | 'cancelada_con_guia';
 
 /** Alerta para que el job la registre en `order_events` y la muestre al admin. */
 export interface CarrierSyncAlert {
@@ -183,6 +185,7 @@ export type InternalTransitionPlan =
 export function planInternalTransition(
   current: OrderStatus,
   statusId: number,
+  opciones: { conGuia?: boolean } = {},
 ): InternalTransitionPlan {
   const info = getMasterShopStatus(statusId);
   const alerta = (codigo: CarrierSyncAlertCode): CarrierSyncAlert => ({
@@ -195,6 +198,9 @@ export function planInternalTransition(
   if (target === current) return { kind: 'sin_cambio' };
   if (!CARRIER_PHASE_SET.has(current)) {
     return { kind: 'no_aplicable', target, alerta: alerta('fuera_de_fase') };
+  }
+  if (target === 'cancelado' && opciones.conGuia) {
+    return { kind: 'no_aplicable', target, alerta: alerta('cancelada_con_guia') };
   }
   const allowed = [...CARRIER_PHASE_STATUSES, target];
   const path = findTransitionPath(current, target, allowed);

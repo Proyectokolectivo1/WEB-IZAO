@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  corregirEstado,
+  destinosCorreccion,
   ORDER_STATUSES,
   TERMINAL_STATUSES,
   findTransitionPath,
@@ -398,5 +400,25 @@ describe('order-state: findTransitionPath (sincronización que se salta estados)
     expect(findTransitionPath('entregado', 'pagado')).toBeNull();
     expect(findTransitionPath('cancelado', 'entregado')).toBeNull();
     expect(findTransitionPath('pagado', 'pagado')).toBeNull();
+  });
+});
+
+describe('corrección manual (D-065)', () => {
+  const base = { actor: 'admin:u1', motivo: 'El pedido sí salió', contraEntrega: true, confirmado: true };
+
+  it('recupera un pedido cancelado que ya salió', () => {
+    expect(corregirEstado({ ...base, from: 'cancelado', to: 'en_transito' }).ok).toBe(true);
+  });
+
+  it('no permite saltarse los flujos de pago ni mezclar abonado con pagado', () => {
+    expect(destinosCorreccion({ status: 'esperando_abono', contraEntrega: true, confirmado: true })).toEqual([]);
+    expect(destinosCorreccion({ status: 'cancelado', contraEntrega: true, confirmado: false })).toEqual([]);
+    expect(destinosCorreccion({ status: 'cancelado', contraEntrega: true, confirmado: true })).not.toContain('pagado');
+    expect(destinosCorreccion({ status: 'cancelado', contraEntrega: false, confirmado: true })).not.toContain('abono_pagado');
+  });
+
+  it('exige motivo y administrador', () => {
+    expect(corregirEstado({ ...base, from: 'cancelado', to: 'en_transito', motivo: ' ' }).ok).toBe(false);
+    expect(corregirEstado({ ...base, from: 'cancelado', to: 'en_transito', actor: 'system' }).ok).toBe(false);
   });
 });

@@ -8,11 +8,11 @@ export const ETIQUETA_ESTADO_PEDIDO: Record<string, string> = {
   abandonado: 'Abandonado',
   pendiente_manual: 'Pendiente manual',
   pagado: 'Pagado',
-  abono_pagado: 'Contra entrega confirmado',
+  abono_pagado: 'Abonado',
   error_transportadora: 'Error de transportadora',
   enviado_transportadora: 'Enviado a transportadora',
-  en_preparacion: 'En preparación',
-  en_transito: 'En tránsito',
+  en_preparacion: 'Alistando pedido',
+  en_transito: 'En transporte',
   entregado: 'Entregado',
   devuelto: 'Devuelto',
   cancelado: 'Cancelado',
@@ -54,6 +54,7 @@ export const ETIQUETA_ALERTA: Record<string, string> = {
   reembolso_manual_pendiente: 'Reembolso manual pendiente',
   impresion_manual_requerida: 'Imprimir la guía a mano: el flete supera el umbral',
   error_transportadora: 'Error de transportadora',
+  cancelada_con_guia: 'MasterShop lo marcó como cancelado, pero ya tiene guía: no se canceló. Revísalo en MasterShop',
 };
 
 export const ETIQUETA_IMPRESION: Record<string, string> = {

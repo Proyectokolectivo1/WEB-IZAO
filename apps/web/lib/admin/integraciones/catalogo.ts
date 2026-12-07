@@ -16,7 +16,7 @@ export type AmbienteIntegracion = 'sandbox' | 'production';
 /** `global` = credencial sin país (`country_code = null`), como OpenRouter. */
 export type AmbitoIntegracion = PaisIntegracion | 'global';
 export const AMBITO_GLOBAL = 'global' as const;
-export type ProveedorId = 'wompi' | 'mastershop' | 'whatsapp' | 'openrouter' | 'meta_ads' | 'meta_pixel' | 'ga4' | 'tiktok_pixel';
+export type ProveedorId = 'wompi' | 'mastershop' | 'whatsapp' | 'openrouter' | 'meta_ads' | 'meta_pixel' | 'ga4' | 'tiktok_pixel' | 'correo';
 
 /** Esquema de OpenRouter: una sola llave, sin país ni sandbox (la API no tiene entorno de pruebas). */
 export const OPENROUTER_CREDENTIALS: CredentialSchema = {
@@ -36,6 +36,18 @@ export const OPENROUTER_CREDENTIALS: CredentialSchema = {
 };
 
 const SOLO_PRODUCCION = ['production'] as const;
+
+/** Aviso de pedidos nuevos por correo (D-065): cuenta de Gmail que envía y quién recibe. */
+export const CORREO_CREDENTIALS: CredentialSchema = {
+  provider: 'correo',
+  countries: [],
+  environments: SOLO_PRODUCCION,
+  fields: [
+    { key: 'usuario', label: 'Correo de Gmail que envía', secret: false, required: true, kind: 'text' },
+    { key: 'clave', label: 'Contraseña de aplicación de Google', secret: true, required: true, kind: 'text', help: 'No es la contraseña de la cuenta: se crea en myaccount.google.com/apppasswords con la verificación en dos pasos activa.' },
+    { key: 'destinatarios', label: 'Quién recibe el aviso', secret: false, required: true, kind: 'text', help: 'Uno o varios correos separados por coma.' },
+  ],
+};
 
 /**
  * Marketing (§22, §23.1). Los campos salen de la especificación: Meta Ads = token de usuario del sistema + cuenta publicitaria
@@ -94,6 +106,13 @@ export type ProveedorPanel = {
 };
 
 export const PROVEEDORES: readonly ProveedorPanel[] = [
+  {
+    id: 'correo',
+    nombre: 'Aviso de pedidos por correo',
+    descripcion: 'Envía un correo con el detalle de cada pedido nuevo.',
+    esquema: CORREO_CREDENTIALS,
+    ambito: 'global',
+  },
   {
     id: 'wompi',
     nombre: 'Wompi',

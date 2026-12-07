@@ -587,3 +587,10 @@
   font-size: 0.875rem;
   cursor: pointer;
 }
+.adm-avisos-sesion {
+  display: inline-flex;
+  align-items: center;
+  background: #fffbeb;
+  border-color: #92400e;
+  color: #78350f;
+}

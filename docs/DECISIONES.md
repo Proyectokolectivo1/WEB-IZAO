@@ -459,3 +459,10 @@ Pedido del dueño: una imagen por banner, no una por pantalla. **Contrato para i
 - **Gestión:** `orders.wa_follow_up` (sin atender / en gestión / sin respuesta). No se instala Chatwoot por ahora: RAM del VPS compartido y el webhook de Meta lo usa la tienda. Las respuestas del cliente al número automático no se ven en el panel.
 - **Se conserva** `/pagar` y la aprobación por Wompi para links ya emitidos; si hay uno vivo al confirmar a mano queda la alerta `link_wompi_vivo`, y si lo pagan después no se toma como abono (`cod_manual_confirmed_at`): alerta `abono_sobre_confirmado` para devolver el dinero.
 - **Despliegue (en este orden):** 1) crear en el panel la versión nueva de `cobro_abono` y esperar la aprobación de Meta; 2) migración `20261204120000_cod_cierre_whatsapp.sql`; 3) web y worker. Mientras la plantilla activa pida variables viejas o botón, el worker no envía y deja `plantilla_no_activa`. Revisar en el panel la descripción del método contra entrega y las políticas que mencionen el link.
+
+## D-065 — Corrección manual del estado, guía que no se cancela sola y aviso por correo (2026-12-07)
+
+- **Problema:** MasterShop marcó «Cancelada» (id 9) horas después de generar la guía en IZ-CO-000057 y 000059, que sí salieron.
+- **Guía:** con `tracking_code`, un id 9 ya no cancela el pedido; queda la alerta `cancelada_con_guia`. Cancelar sigue disponible a mano en el panel.
+- **Corrección manual (solo admin, con motivo):** `corregirEstado` en `@izao/core/order-state` (pagado/abonado, alistando, en transporte, entregado, devuelto), solo en pedidos con dinero confirmado o con guía. No mueve inventario, pagos ni MasterShop.
+- **Correo:** credencial global `correo` (Gmail con contraseña de aplicación) en Integraciones; el job `correo.aviso_pedidos` corre cada minuto y marca `aviso_correo`.

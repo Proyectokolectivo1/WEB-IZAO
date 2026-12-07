@@ -32,6 +32,7 @@ function pedirPermiso() {
 export function AvisoPedidos() {
   const [activo, setActivo] = useState(false);
   const [sinSonido, setSinSonido] = useState(false);
+  const [sinSesion, setSinSesion] = useState(false);
   const [avisos, setAvisos] = useState<PedidoNuevo[]>([]);
   const vistos = useRef(new Set<string>());
   const cursor = useRef<string | null>(null);
@@ -73,6 +74,8 @@ export function AvisoPedidos() {
       try {
         const q = cursor.current ? `?desde=${encodeURIComponent(cursor.current)}` : '';
         const r = await fetch(`/api/admin/pedidos/nuevos${q}`, { cache: 'no-store' });
+        // La sesión dura 12 h: sin este aviso la alerta dejaría de sonar sin que nadie lo note.
+        if (vivo) setSinSesion(r.status === 401);
         if (!r.ok || !vivo) return;
         const cuerpo = (await r.json()) as RespuestaNuevos;
         cursor.current = cuerpo.cursor;
@@ -131,6 +134,11 @@ export function AvisoPedidos() {
           </div>
         ))}
       </div>
+      {sinSesion ? (
+        <a className="adm-avisos-boton adm-avisos-sesion" href="/admin/login">
+          Sesión vencida: entra de nuevo para recibir alertas
+        </a>
+      ) : null}
       <button
         type="button"
         className="adm-avisos-boton"

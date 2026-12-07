@@ -10,7 +10,7 @@ await build({
   target: 'node22',
   format: 'esm',
   sourcemap: true,
-  external: ['bullmq', 'ioredis'],
+  external: ['bullmq', 'ioredis', 'nodemailer'],
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   logLevel: 'info',
 });

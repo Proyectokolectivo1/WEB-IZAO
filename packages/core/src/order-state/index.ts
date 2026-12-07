@@ -235,3 +235,60 @@ export function findTransitionPath(
   }
   return null;
 }
+
+/**
+ * Corrección manual del estado (D-065): el administrador pone el pedido en el estado real cuando la transportadora o el
+ * flujo automático no coinciden con lo que pasó (p. ej. MasterShop marcó «Cancelada» un pedido que sí salió). No es una
+ * transición automática: exige motivo, solo aplica a pedidos cuyo dinero ya se confirmó o que ya tienen guía, y no mueve
+ * inventario, pagos ni MasterShop.
+ */
+export const ESTADOS_CORRECCION = ['pagado', 'abono_pagado', 'en_preparacion', 'en_transito', 'entregado', 'devuelto'] as const;
+
+const CORREGIBLES: ReadonlySet<OrderStatus> = new Set<OrderStatus>([
+  'pagado',
+  'abono_pagado',
+  'error_transportadora',
+  'enviado_transportadora',
+  'en_preparacion',
+  'en_transito',
+  'entregado',
+  'devuelto',
+  'cancelado',
+  'reclamacion',
+]);
+
+/** Destinos que se pueden elegir para este pedido; vacío si aún debe pasar por los flujos de pago normales. */
+export function destinosCorreccion(pedido: { status: string; contraEntrega: boolean; confirmado: boolean }): OrderStatus[] {
+  const { status, contraEntrega, confirmado } = pedido;
+  if (!confirmado || !isOrderStatus(status) || !CORREGIBLES.has(status)) return [];
+  // «Abonado» es de contra entrega y «Pagado» de los demás métodos.
+  const ajeno: OrderStatus = contraEntrega ? 'pagado' : 'abono_pagado';
+  return ESTADOS_CORRECCION.filter((s) => s !== status && s !== ajeno);
+}
+
+export function corregirEstado(entrada: {
+  from: OrderStatus;
+  to: OrderStatus;
+  actor: string;
+  motivo: string;
+  contraEntrega: boolean;
+  confirmado: boolean;
+}): TransitionResult {
+  const { from, to, actor, contraEntrega, confirmado } = entrada;
+  const motivo = entrada.motivo.trim();
+  if (!isValidActor(actor) || !actor.startsWith('admin:')) return fail('INVALID_ACTOR', 'La corrección la hace un administrador.');
+  if (!motivo) return fail('MOTIVO_REQUERIDO', 'La corrección exige un motivo.');
+  if (!destinosCorreccion({ status: from, contraEntrega, confirmado }).includes(to)) {
+    return fail('INVALID_TRANSITION', `No se puede corregir de ${from} a ${to}.`);
+  }
+  return {
+    ok: true,
+    event: Object.freeze({
+      type: 'status_changed',
+      from_status: from,
+      to_status: to,
+      actor: actor as OrderActor,
+      payload: Object.freeze({ motivo, correccion_manual: true }),
+    }),
+  };
+}

@@ -6,6 +6,7 @@ import { encolarCobro } from '@/lib/admin/pedidos/cola-cobro';
 import { cambiarGestionBd, reenviarCobroBd } from '@/lib/admin/pedidos/cobro-servidor';
 import { reintentarEnvioMasterShop } from '@/app/api/webhooks/mastershop/cola';
 import { agregarNotaBd, cancelarPedidoBd, confirmarAbonoBd, marcarPagadoBd, reimprimirEtiquetaBd, reintentarEnvioBd, type ResultadoPedido } from '@/lib/admin/pedidos/acciones-servidor';
+import { corregirEstadoBd } from '@/lib/admin/pedidos/estado-servidor';
 import { confirmarStockPedido, crearCancelarEnMasterShop } from '@/lib/admin/pedidos/externos-servidor';
 import { ipDelCliente } from '@/lib/auth/cabeceras';
 import type { AccionId } from '@/lib/auth/permissions';
@@ -73,6 +74,11 @@ export async function marcarPagado(orderId: string, referencia: string): Promise
       encolarEnvio: (id, estado) => reintentarEnvioMasterShop(id, estado),
     }),
   );
+}
+
+/** Corregir el estado a mano (D-065): solo administrador. */
+export async function cambiarEstado(orderId: string, estado: string, motivo: string): Promise<ResultadoPedido> {
+  return conPermiso('pedidos.cambiar_estado', orderId, (e) => corregirEstadoBd({ ...e, orderId, estado, motivo }));
 }
 
 /** Nota interna: operador y administrador. */
