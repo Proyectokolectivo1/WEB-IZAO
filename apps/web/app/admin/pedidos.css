@@ -1,0 +1,232 @@
+/* Lista de pedidos: encabezado, filtros, tabla y cuadro de cambio de estado. */
+.ped-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.ped-cabecera .adm-enlace-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  padding-inline: 1.25rem;
+}
+.ped-filtros .adm-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  margin-block: 1rem 0.75rem;
+  padding: 1rem;
+  background: var(--adm-superficie);
+  border: 1px solid var(--adm-borde);
+  border-radius: 14px;
+}
+.ped-filtros .adm-etiqueta {
+  font-size: 0.8125rem;
+  color: var(--adm-texto-suave);
+}
+.ped-filtros .adm-input {
+  border-color: var(--adm-borde);
+  border-radius: 10px;
+}
+
+.ped-lista.adm-tabla-caja {
+  border-radius: 14px;
+}
+.ped-lista .adm-tabla th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--adm-texto-suave);
+  background: var(--adm-aviso-fondo);
+}
+.ped-lista .adm-tabla td {
+  vertical-align: middle;
+  padding-block: 0.875rem;
+}
+.ped-lista .adm-tabla tbody tr:hover {
+  background: var(--adm-fondo);
+}
+.ped-principal {
+  display: block;
+  font-weight: 600;
+}
+.ped-secundario {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--adm-texto-suave);
+}
+a.ped-secundario:hover {
+  text-decoration: underline;
+}
+.ped-total {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ped-canal {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0.0625rem 0.5rem;
+  font-size: 0.75rem;
+  border: 1px solid var(--adm-borde);
+  border-radius: 999px;
+}
+
+.ped-estado {
+  --tono: #57534e;
+  --tono-fondo: #f5f5f4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--tono);
+  background: var(--tono-fondo);
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+.adm .ped-estado-boton {
+  min-height: 2.25rem;
+  cursor: pointer;
+}
+.ped-estado-boton:hover {
+  border-color: var(--tono);
+}
+.ped-punto {
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ped-tono-espera { --tono: #92400e; --tono-fondo: #fef3c7; }
+.ped-tono-proceso { --tono: #1e40af; --tono-fondo: #dbeafe; }
+.ped-tono-camino { --tono: #5b21b6; --tono-fondo: #ede9fe; }
+.ped-tono-logrado { --tono: #166534; --tono-fondo: #dcfce7; }
+.ped-tono-alerta { --tono: #991b1b; --tono-fondo: #fee2e2; }
+.ped-nota {
+  display: block;
+  max-width: 16rem;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--adm-texto-suave);
+}
+
+.ped-cuadro {
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  color: var(--adm-texto);
+  background: var(--adm-superficie);
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgb(28 25 23 / 0.25);
+  text-align: left;
+}
+.ped-cuadro::backdrop {
+  background: var(--adm-velo);
+  backdrop-filter: blur(2px);
+}
+.ped-cuadro-cuerpo {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+.ped-cuadro-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+}
+.adm .ped-cerrar {
+  flex: none;
+  width: var(--adm-alto-toque);
+  height: var(--adm-alto-toque);
+  font-size: 1.5rem;
+  color: var(--adm-texto-suave);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ped-cerrar:hover {
+  background: var(--adm-aviso-fondo);
+}
+.ped-opciones {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm .ped-opcion {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  text-align: left;
+  color: var(--adm-texto);
+  background: var(--adm-superficie);
+  border: 1px solid var(--adm-borde);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.adm .ped-opcion:hover {
+  border-color: var(--adm-primario);
+  background: var(--adm-fondo);
+}
+.ped-opcion small {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--adm-texto-suave);
+}
+.adm .ped-opcion-peligro strong {
+  color: var(--adm-error);
+}
+.ped-paso {
+  display: grid;
+  gap: 0.75rem;
+}
+.ped-destino {
+  font-weight: 700;
+  font-size: 1.0625rem;
+}
+.ped-botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.adm .ped-boton-peligro,
+.adm .ped-boton-peligro:hover:not(:disabled) {
+  background: var(--adm-error);
+  border-color: var(--adm-error);
+}
+
+@media (max-width: 39.99rem) {
+  .ped-filtros .adm-filtros {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ped-total {
+    white-space: normal;
+  }
+}
+
+/* En celular cada celda es «etiqueta · contenido»: el contenido va en un solo bloque, alineado a la derecha. */
+@media (max-width: 39.99rem) {
+  .ped-celda {
+    display: grid;
+    justify-items: end;
+    text-align: right;
+    min-width: 0;
+  }
+}
