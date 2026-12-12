@@ -170,7 +170,7 @@ test.describe('F3 checkout (§10)', () => {
     expect(await texto(page, 'main')).toContain(`TOTAL $ ${dinero(PRECIO * 1.1)}`);
     await page.getByLabel('Contra entrega').check();
     await expect(page.getByRole('button', { name: 'Confirmar pedido contra entrega' })).toBeVisible();
-    await expect.poll(async () => texto(page, 'main')).toContain('Abono para confirmar $ 10.000');
+    await expect.poll(async () => texto(page, 'main')).toContain('Abono (lo acuerdas con tu asesor) $ 10.000');
     expect(await texto(page, 'main')).toContain(`Pagas al recibir $ ${dinero(PRECIO - 10_000)}`);
     expect(await texto(page, 'main')).not.toContain('Cargo por financiación (10 %) $');
     void resumen;
@@ -369,7 +369,7 @@ test.describe('F3 página del pedido y enlace de abono (§10.2, §12)', () => {
     await page.goto('/co/pedido/ejemplo0000000000000000000000000');
     await expect(page.locator('main')).toContainText('IZ-CO-000000');
     await expect(page.locator('main')).toContainText('Pedido recibido');
-    await expect(page.locator('main')).toContainText('Abono para confirmar');
+    await expect(page.locator('main')).toContainText('Abono (lo acuerdas con tu asesor)');
     await expect(page.locator('main')).toContainText('Pagas al recibir');
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
   });
