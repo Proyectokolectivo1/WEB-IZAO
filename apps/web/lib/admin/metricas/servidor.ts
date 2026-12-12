@@ -394,7 +394,8 @@ async function calcularTops(cliente: Cliente, pais: CountryCode, rango: RangoFec
     rpc<RpcProducto>(cliente, 'metricas_top_productos', top),
     agrupado('codigo'),
     agrupado('influencer'),
-    agrupado('fuente'),
+    // Más filas que los otros tops: de aquí también salen las ventas por canal.
+    rpc<RpcAgrupado>(cliente, 'metricas_top_agrupado', { ...base, p_limite: 100, p_dimension: 'fuente' }),
     rpc<RpcGuia>(cliente, 'metricas_panel_guias', base),
   ]);
   return {

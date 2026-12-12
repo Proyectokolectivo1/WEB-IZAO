@@ -4,6 +4,7 @@ import { dineroBig, porcentajeBp } from '@/lib/admin/formato';
 import { anchoRelativo } from '@/lib/admin/metricas/formato';
 import { kpisDe } from '@/lib/admin/metricas/kpis';
 import type { PaisVista, VistaDashboard } from '@/lib/admin/metricas/servidor';
+import { porCanal } from '@/lib/admin/pedidos/canales';
 import { ETIQUETA_ESTADO_PEDIDO, ETIQUETA_METODO_PAGO } from '@/lib/admin/pedidos/etiquetas';
 import { GraficaDiaria } from './GraficaDiaria';
 import { TarjetasKpi } from './TarjetasKpi';
@@ -234,8 +235,22 @@ export function SeccionPaisMetricas({ vista, nombres, rango }: { vista: PaisVist
         </Tabla>
       </div>
 
+      <Tabla titulo="Ventas por canal de venta" vacio={m.fuentes.length === 0} encabezados={['Canal', 'Pedidos', 'Pagados', 'Ventas', 'Ingresos']}>
+        {porCanal(m.fuentes).map((c) => (
+          <tr key={c.canal}>
+            <th scope="row">
+              <Link href={enlacePedidos(pais, rango, { canal: c.canal })}>{c.clave}</Link>
+            </th>
+            <td>{c.pedidos}</td>
+            <td>{c.pagados}</td>
+            <td>{din(c.ventasBrutas)}</td>
+            <td>{din(c.ingresosConfirmados)}</td>
+          </tr>
+        ))}
+      </Tabla>
+
       <Tabla titulo="Ventas por fuente" vacio={m.fuentes.length === 0} encabezados={['Fuente', 'Pedidos', 'Pagados', 'Ventas', 'Ingresos']}>
-        {m.fuentes.map((f) => (
+        {m.fuentes.slice(0, 10).map((f) => (
           <tr key={f.clave}>
             <th scope="row">{f.clave}</th>
             <td>{f.pedidos}</td>

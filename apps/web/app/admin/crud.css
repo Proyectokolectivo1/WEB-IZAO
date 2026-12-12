@@ -594,3 +594,14 @@
   border-color: #92400e;
   color: #78350f;
 }
+
+.adm-estado-lista {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  max-width: 15rem;
+}
+.adm-estado-lista form {
+  display: grid;
+  gap: 0.4rem;
+}
