@@ -42,10 +42,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @izao/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @izao/web build
+      # Las pruebas se hacen sobre los datos de ejemplo de la tienda (tests/LEEME.md): sin ellos el Supabase falso está casi vacío.
+      - run: pnpm --filter @izao/web build:e2e
       - run: pnpm --filter @izao/web test:e2e
         env:
           CI: '1'
+          STORE_DATOS: ejemplo
       - name: Subir resultados de Playwright
         if: always()
         uses: actions/upload-artifact@v4

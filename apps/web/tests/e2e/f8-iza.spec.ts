@@ -139,7 +139,7 @@ test.describe('F8 widget de Iza (§20.1)', () => {
     expect(c.message).toBe('¿Cuánto dura?');
     expect(c.visitor_id).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
     expect(c.page).toEqual({ producto: producto.slug });
-    expect(c.cart).toEqual([{ nombre: producto.name, cantidad: 2 }]);
+    expect(c.cart).toEqual([{ slug: producto.slug, cantidad: 2 }]);
     expect(JSON.stringify(c)).not.toMatch(/precio|price|celular|phone|documento/i);
     // El segundo mensaje reutiliza la sesión que devolvió el servidor.
     await expect(page.getByText('Iza está escribiendo…')).toHaveCount(0);
