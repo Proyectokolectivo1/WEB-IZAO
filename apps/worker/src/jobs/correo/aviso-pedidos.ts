@@ -106,7 +106,7 @@ export function dependenciasAvisoCorreoDesdeEnv(env: NodeJS.ProcessEnv = process
     async pendientes(desde) {
       const filas = await c.filas(
         'orders',
-        `orders?created_at=gte.${encodeURIComponent(desde.toISOString())}&select=id,number,country_code,currency_code,total_customer,payment_method,contact_first_name,contact_last_name,contact_phone_e164,shipping_city_name,shipping_address1,order_items(name_snapshot,quantity),order_events(id)&order_events.type=eq.${EVENTO_AVISO_CORREO}&order=created_at.asc&limit=100`,
+        `orders?created_at=gte.${encodeURIComponent(desde.toISOString())}&status=not.in.(pendiente_pago,pago_rechazado,expirado)&select=id,number,country_code,currency_code,total_customer,payment_method,contact_first_name,contact_last_name,contact_phone_e164,shipping_city_name,shipping_address1,order_items(name_snapshot,quantity),order_events(id)&order_events.type=eq.${EVENTO_AVISO_CORREO}&order=created_at.asc&limit=100`,
       );
       return filas
         .filter((f) => Array.isArray(f.order_events) && f.order_events.length === 0)

@@ -476,3 +476,11 @@ Pedido del dueño: una imagen por banner, no una por pantalla. **Contrato para i
 - **Respaldo:** el barrido consulta las transacciones abiertas (cada 2 min, 48 h) y antes de vencer un pedido. Aprobado tardío sobre `expirado` → `requiere_reembolso` (igual que Addi, D-040).
 - **Documentos:** solo CC, TI y NIT. La guía menciona `TIE`, sin equivalencia clara con `CE` o `PAS`: no se ofrece hasta confirmarlo.
 
+
+## D-067 · Venta manual, canal de venta y pago en línea directo
+
+- El panel crea pedidos (`/admin/pedidos/nuevo`) por el mismo camino de la tienda y los cierra con «Confirmar contra entrega» o «Marcar como pagado», que los envían a MasterShop. Dar por pagado exige administrador.
+- El canal de venta se guarda en `orders.utm` (`utm_source` = canal, `utm_medium` = «venta manual»); no hay columna nueva.
+- Con Wompi o Addi el checkout lleva directo a la pasarela. Antes dejaba al cliente en la página del pedido y el pedido vencía.
+- Un pago en línea solo se avisa (sonido y correo) cuando se paga.
+- Los estados de MasterShop llegan por webhook y por el sondeo de cada 10 min; la lista y el detalle del panel se releen cada 30 s.

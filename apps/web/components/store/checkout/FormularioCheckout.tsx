@@ -275,7 +275,12 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
       setTerminado(true);
       borrarBorrador(pais);
       reemplazar([]);
-      // El cobro en la pasarela lo muestra la página del pedido cuando exista su enlace.
+      // Pago en línea: directo a la pasarela. Sin esto el cliente creía que ya había pagado y el pedido vencía.
+      const urlPago = r.pedido.payment?.checkout_url;
+      if (urlPago) {
+        window.location.assign(urlPago);
+        return;
+      }
       router.push(`/${pais}/pedido/${r.pedido.public_token}`);
       return;
     }
