@@ -1,3 +1,4 @@
+import { OPCIONES_CANAL } from '@/lib/admin/pedidos/canales';
 import { ETIQUETA_GESTION, GESTIONES_WHATSAPP } from '@/lib/admin/pedidos/cobro';
 import { ETIQUETA_ESTADO_PEDIDO, ETIQUETA_METODO_PAGO } from '@/lib/admin/pedidos/etiquetas';
 import { METODOS_PEDIDO, PAISES_PEDIDO, type FiltrosPedido } from '@/lib/admin/pedidos/filtros';
@@ -52,6 +53,7 @@ export function FiltrosPedidos({ filtros }: { filtros: FiltrosPedido }) {
         defaultValue={filtros.metodo}
         opciones={METODOS_PEDIDO.map((m) => ({ valor: m, etiqueta: ETIQUETA_METODO_PAGO[m] ?? m }))}
       />
+      <CampoSelect id="filtro-canal" name="canal" etiqueta="Canal de venta" vacio="Todos" defaultValue={filtros.canal} opciones={OPCIONES_CANAL} />
       <CampoSelect
         id="filtro-gestion"
         name="gestion"

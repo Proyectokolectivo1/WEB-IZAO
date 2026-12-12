@@ -2,15 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AtajosPedidos } from '@/components/admin/AtajosPedidos';
 import { FiltrosPedidos, ID_BUSQUEDA_PEDIDOS } from '@/components/admin/FiltrosPedidos';
+import { EstadoEnLista } from '@/components/admin/EstadoEnLista';
 import { Paginacion } from '@/components/admin/Paginacion';
 import { RefrescoPanel } from '@/components/admin/RefrescoPanel';
 import { etiquetaCanal } from '@/lib/admin/pedidos/canales';
 import { ETIQUETA_GESTION } from '@/lib/admin/pedidos/cobro';
 import { enlacesContacto } from '@/lib/admin/pedidos/contacto';
 import { ETIQUETA_ESTADO_PEDIDO, ETIQUETA_METODO_PAGO } from '@/lib/admin/pedidos/etiquetas';
-import { dinero, listarPedidos } from '@/lib/admin/pedidos/detalle-servidor';
+import { opcionesEstado } from '@/lib/admin/pedidos/opciones-estado';
+import { dinero, listarPedidos, pedidosConGuia } from '@/lib/admin/pedidos/detalle-servidor';
 import { leerFiltrosPedido, parametrosDeFiltros } from '@/lib/admin/pedidos/filtros';
 import { requerirAdmin } from '@/lib/auth/guard';
+import { puede } from '@/lib/auth/permissions';
 import { crearClienteServicio } from '@/lib/auth/supabase/servicio';
 
 export const metadata: Metadata = { title: 'Pedidos' };
@@ -22,11 +25,19 @@ export default async function PaginaPedidos({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requerirAdmin({ modulo: 'pedidos', accion: 'pedidos.ver' });
+  const admin = await requerirAdmin({ modulo: 'pedidos', accion: 'pedidos.ver' });
   const filtros = leerFiltrosPedido(await searchParams);
   const parametros = parametrosDeFiltros(filtros);
   const hayFiltros = Object.keys(parametros).length > 0;
-  const { filas, total } = await listarPedidos(crearClienteServicio(), filtros);
+  const cliente = crearClienteServicio();
+  const { filas, total } = await listarPedidos(cliente, filtros);
+  const conGuia = await pedidosConGuia(cliente, filas.map((f) => f.id));
+  const permisos = {
+    corregir: puede(admin.rol, 'pedidos.cambiar_estado'),
+    confirmar: puede(admin.rol, 'pedidos.confirmar_abono'),
+    marcarPagado: puede(admin.rol, 'pedidos.marcar_pagado'),
+    cancelar: puede(admin.rol, 'pedidos.cancelar'),
+  };
 
   return (
     <>
@@ -91,6 +102,11 @@ export default async function PaginaPedidos({
                         {ETIQUETA_GESTION[f.wa_follow_up]}
                       </span>
                     ) : null}
+                    <EstadoEnLista
+                      id={f.id}
+                      numero={f.number}
+                      opciones={opcionesEstado({ status: f.status, payment_method: f.payment_method, confirmado: f.paid_at !== null || conGuia.has(f.id) }, permisos)}
+                    />
                   </td>
                   <td data-etiqueta="Pago">{ETIQUETA_METODO_PAGO[f.payment_method] ?? f.payment_method}</td>
                   <td data-etiqueta="Canal">{etiquetaCanal(f.sale_source)}</td>

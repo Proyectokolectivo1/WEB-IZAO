@@ -3,6 +3,7 @@ import 'server-only';
  * Lecturas del módulo de pedidos para el panel: lista paginada y detalle (pedido, pagos, mensajes de WhatsApp y
  * línea de tiempo). Solo lectura; cliente inyectado para poder probarlo.
  */
+import { MEDIO_VENTA_MANUAL } from './canales';
 import { formatMoney, money, type CurrencyCode } from '@izao/core/money';
 import { urlEtiquetaSegura } from '@izao/mastershop';
 import type { Cliente } from '../catalogo/taxonomias-servidor';
@@ -26,13 +27,22 @@ export type FilaPedidoLista = {
   created_at: string;
   wa_follow_up: GestionWhatsapp;
   sale_source: string | null;
+  paid_at: string | null;
 };
 
-const COLUMNAS_LISTA = 'id, number, country_code, currency_code, status, payment_method, total_customer, shipping_city_name, contact_first_name, contact_last_name, contact_phone_e164, created_at, wa_follow_up, sale_source';
+const COLUMNAS_LISTA = 'id, number, country_code, currency_code, status, payment_method, total_customer, shipping_city_name, contact_first_name, contact_last_name, contact_phone_e164, created_at, wa_follow_up, sale_source, paid_at';
+
+/** Pedidos de la lista que ya tienen guía (habilitan la corrección de estado). */
+export async function pedidosConGuia(cliente: Cliente, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const { data, error } = await cliente.from('shipments').select('order_id, tracking_code').in('order_id', ids);
+  if (error) throw new Error(`No se pudieron leer las guías: ${error.message}`);
+  return new Set(((data ?? []) as { order_id: string; tracking_code: string | null }[]).filter((f) => f.tracking_code).map((f) => f.order_id));
+}
 
 export async function listarPedidos(
   cliente: Cliente,
-  f: Pick<FiltrosPedido, 'q' | 'pagina' | 'estado' | 'pais' | 'metodo' | 'desde' | 'hasta'> & Partial<Pick<FiltrosPedido, 'guia' | 'grupo' | 'novedad' | 'gestion'>>,
+  f: Pick<FiltrosPedido, 'q' | 'pagina' | 'estado' | 'pais' | 'metodo' | 'desde' | 'hasta'> & Partial<Pick<FiltrosPedido, 'guia' | 'grupo' | 'novedad' | 'gestion' | 'canal'>>,
 ): Promise<{ filas: FilaPedidoLista[]; total: number }> {
   // Con filtro de guía o novedad se une `shipments` (join interno): solo quedan pedidos con envío.
   const conEnvio = Boolean(f.guia || f.grupo || f.novedad);
@@ -49,6 +59,8 @@ export async function listarPedidos(
   if (f.metodo) consulta = consulta.eq('payment_method', f.metodo);
   // La gestión solo tiene sentido en contra entrega por confirmar.
   if (f.gestion) consulta = consulta.eq('wa_follow_up', f.gestion).eq('status', 'esperando_abono').eq('payment_method', 'cod');
+  if (f.canal === 'web') consulta = consulta.not('sale_source', 'like', `% / ${MEDIO_VENTA_MANUAL}`);
+  else if (f.canal) consulta = consulta.eq('sale_source', `${f.canal} / ${MEDIO_VENTA_MANUAL}`);
   const rango = rangoFechasUtc(f);
   if (rango.desde) consulta = consulta.gte('created_at', rango.desde);
   if (rango.hasta) consulta = consulta.lt('created_at', rango.hasta);

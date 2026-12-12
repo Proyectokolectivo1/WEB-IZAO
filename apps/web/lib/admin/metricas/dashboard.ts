@@ -229,7 +229,8 @@ function agrupar(detalles: readonly PedidoDetalle[], claveDe: (d: PedidoDetalle)
 
 export const topCodigos = (d: readonly PedidoDetalle[], limite = 10) => agrupar(d, (x) => x.codigoId, limite);
 export const topInfluencers = (d: readonly PedidoDetalle[], limite = 10) => agrupar(d, (x) => x.influencerId, limite);
-export const topFuentes = (d: readonly PedidoDetalle[], limite = 10) => agrupar(d, (x) => x.fuente, limite);
+/** Más filas que los otros tops: de aquí también salen las ventas por canal. */
+export const topFuentes = (d: readonly PedidoDetalle[], limite = 100) => agrupar(d, (x) => x.fuente, limite);
 
 // ---------------------------------------------------------------------------------------------------------
 // Panel por estado de guía (§21.3 punto 5)
