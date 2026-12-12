@@ -412,7 +412,7 @@ describe('marcarPagadoBd', () => {
   });
 
   it('rechaza cualquier otro estado', async () => {
-    for (const estado of ['pendiente_pago', 'esperando_abono', 'pagado', 'cancelado', 'expirado']) {
+    for (const estado of ['pendiente_pago', 'esperando_abono', 'pagado', 'cancelado']) {
       const { cliente } = clienteFalso({ 'orders.select': { data: pedido(estado) } });
       const d = deps();
       const r = await marcarPagadoBd({ cliente, ...comun, orderId: ID, referencia: 'Recibo 55', ...d });

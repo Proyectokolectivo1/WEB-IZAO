@@ -54,7 +54,7 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
   const mensajeAsesor = `Hola ${p.contact_first_name}, te escribimos de Izao Perfumería para confirmar el envío de tu pedido ${p.number} por ${dinero(p.total_customer, p.currency_code)}.`;
   // Qué acciones aplican según el estado (la regla real la vuelve a comprobar el servidor) y el permiso del rol.
   const puedeCancelar = puede(admin.rol, 'pedidos.cancelar') && isOrderStatus(p.status) && puedeTransicionar(p.status, 'cancelado');
-  const puedeMarcarPagado = puede(admin.rol, 'pedidos.marcar_pagado') && p.status === 'pendiente_manual';
+  const puedeMarcarPagado = puede(admin.rol, 'pedidos.marcar_pagado') && (p.status === 'pendiente_manual' || p.status === 'expirado');
   const puedeReintentar = puede(admin.rol, 'pedidos.reintentar_envio');
   const reintentoValido = ESTADOS_REINTENTO_ENVIO.has(p.status);
   const puedeReimprimir = puede(admin.rol, 'pedidos.reimprimir');

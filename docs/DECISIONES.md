@@ -484,3 +484,7 @@ Pedido del dueño: una imagen por banner, no una por pantalla. **Contrato para i
 - Con Wompi o Addi el checkout lleva directo a la pasarela. Antes dejaba al cliente en la página del pedido y el pedido vencía.
 - Un pago en línea solo se avisa (sonido y correo) cuando se paga.
 - Los estados de MasterShop llegan por webhook y por el sondeo de cada 10 min; la lista y el detalle del panel se releen cada 30 s.
+
+## D-068 · Gestión de pedidos expirados
+
+Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes que creían haber comprado. El administrador puede: darlos por pagados (`expirado → pagado`, con referencia; vuelve a apartar stock y despacha), recuperarlos como contra entrega (`expirado → esperando_abono`, cambia `payment_method` a `cod`; sin recargo de financiación) o cancelarlos.

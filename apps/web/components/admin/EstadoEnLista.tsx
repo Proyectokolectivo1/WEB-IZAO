@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
-import { cambiarEstado, cancelarPedido, confirmarAbono, marcarPagado } from '@/app/admin/(panel)/pedidos/acciones';
+import { cambiarEstado, cancelarPedido, confirmarAbono, marcarPagado, recuperarContraEntrega } from '@/app/admin/(panel)/pedidos/acciones';
 import type { OpcionEstado } from '@/lib/admin/pedidos/opciones-estado';
 
 /**
@@ -54,7 +54,9 @@ export function EstadoEnLista({
           ? await confirmarAbono(id, dato, '')
           : valor === 'confirmar_sin_abono'
             ? await confirmarAbono(id, '0', '')
-            : valor === 'marcar_pagado'
+            : valor === 'recuperar_contra_entrega'
+              ? await recuperarContraEntrega(id)
+              : valor === 'marcar_pagado'
               ? await marcarPagado(id, dato)
               : valor === 'cancelar'
                 ? await cancelarPedido(id, dato)

@@ -5,7 +5,7 @@ import { adminDeAccion } from '@/lib/admin/crud/servidor';
 import { encolarCobro } from '@/lib/admin/pedidos/cola-cobro';
 import { cambiarGestionBd, reenviarCobroBd } from '@/lib/admin/pedidos/cobro-servidor';
 import { reintentarEnvioMasterShop } from '@/app/api/webhooks/mastershop/cola';
-import { agregarNotaBd, cancelarPedidoBd, confirmarAbonoBd, marcarPagadoBd, reimprimirEtiquetaBd, reintentarEnvioBd, type ResultadoPedido } from '@/lib/admin/pedidos/acciones-servidor';
+import { agregarNotaBd, cancelarPedidoBd, confirmarAbonoBd, marcarPagadoBd, recuperarContraEntregaBd, reimprimirEtiquetaBd, reintentarEnvioBd, type ResultadoPedido } from '@/lib/admin/pedidos/acciones-servidor';
 import { corregirEstadoBd } from '@/lib/admin/pedidos/estado-servidor';
 import { confirmarStockPedido, crearCancelarEnMasterShop } from '@/lib/admin/pedidos/externos-servidor';
 import { ipDelCliente } from '@/lib/auth/cabeceras';
@@ -74,6 +74,11 @@ export async function marcarPagado(orderId: string, referencia: string): Promise
       encolarEnvio: (id, estado) => reintentarEnvioMasterShop(id, estado),
     }),
   );
+}
+
+/** Recuperar un expirado como contra entrega (D-068): solo administrador. */
+export async function recuperarContraEntrega(orderId: string): Promise<ResultadoPedido> {
+  return conPermiso('pedidos.cambiar_estado', orderId, (e) => recuperarContraEntregaBd({ ...e, orderId }));
 }
 
 /** Corregir el estado a mano (D-065): solo administrador. */
