@@ -11,8 +11,8 @@
  *     400 INVALID_INPUT · 409 STOCK_CHANGED | IDEMPOTENCY_CONFLICT | CHECKOUT_IN_PROGRESS | DATA_POLICY_OUTDATED (+ current_version) ·
  *     422 CODE_REJECTED | METHOD_UNAVAILABLE | SHIPPING_LOCATION_INVALID · 413 · 415 · 429 RATE_LIMITED · 503 UNAVAILABLE
  *
- * El servidor todavía no devuelve un enlace de pasarela (el cobro es la siguiente tarea de izao-pagos): tras crear el
- * pedido se va siempre a `/{pais}/pedido/{public_token}`, que muestra el pago pendiente cuando exista su enlace.
+ * Con `payment.checkout_url` (Wompi, Addi) el cliente va directo a la pasarela; si no, a `/{pais}/pedido/{public_token}`,
+ * que muestra el pago pendiente.
  */
 // Validador propio y mínimo (no `zod`): estos esquemas viajan en el JS del checkout (ver `lib/store/esquema-ligero.ts`).
 import { enteroNoNegativo, enumerado, lista, nuloOIndefinido, objeto, opcional, booleano, texto, type Inferir } from '../esquema-ligero';
@@ -26,6 +26,8 @@ export const RespuestaPedidoCreado = objeto({
   public_token: texto(/^[A-Za-z0-9]{8,64}$/),
   next_step: enumerado(SIGUIENTES_PASOS),
   repeated: opcional(booleano()),
+  /** Intento de pago listo (Wompi o Addi): el checkout lleva allí directamente. */
+  payment: nuloOIndefinido(objeto({ checkout_url: texto(/^https:\/\/\S+$/) })),
 });
 export type RespuestaPedidoCreado = Inferir<typeof RespuestaPedidoCreado>;
 

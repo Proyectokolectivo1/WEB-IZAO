@@ -25,9 +25,10 @@ export type FilaPedidoLista = {
   contact_phone_e164: string;
   created_at: string;
   wa_follow_up: GestionWhatsapp;
+  sale_source: string | null;
 };
 
-const COLUMNAS_LISTA = 'id, number, country_code, currency_code, status, payment_method, total_customer, shipping_city_name, contact_first_name, contact_last_name, contact_phone_e164, created_at, wa_follow_up';
+const COLUMNAS_LISTA = 'id, number, country_code, currency_code, status, payment_method, total_customer, shipping_city_name, contact_first_name, contact_last_name, contact_phone_e164, created_at, wa_follow_up, sale_source';
 
 export async function listarPedidos(
   cliente: Cliente,

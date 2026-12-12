@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { AtajosPedidos } from '@/components/admin/AtajosPedidos';
 import { FiltrosPedidos, ID_BUSQUEDA_PEDIDOS } from '@/components/admin/FiltrosPedidos';
 import { Paginacion } from '@/components/admin/Paginacion';
+import { RefrescoPanel } from '@/components/admin/RefrescoPanel';
+import { etiquetaCanal } from '@/lib/admin/pedidos/canales';
 import { ETIQUETA_GESTION } from '@/lib/admin/pedidos/cobro';
 import { enlacesContacto } from '@/lib/admin/pedidos/contacto';
 import { ETIQUETA_ESTADO_PEDIDO, ETIQUETA_METODO_PAGO } from '@/lib/admin/pedidos/etiquetas';
@@ -29,6 +31,12 @@ export default async function PaginaPedidos({
   return (
     <>
       <h1>Pedidos</h1>
+      <RefrescoPanel />
+      <p>
+        <Link href="/admin/pedidos/nuevo" className="adm-enlace-boton">
+          Crear pedido
+        </Link>
+      </p>
       <AtajosPedidos idBusqueda={ID_BUSQUEDA_PEDIDOS} />
       <FiltrosPedidos filtros={filtros} />
       <p className="adm-suave adm-chico adm-atajos-teclado">
@@ -48,6 +56,7 @@ export default async function PaginaPedidos({
                 <th scope="col">País</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Pago</th>
+                <th scope="col">Canal</th>
                 <th scope="col">Total</th>
                 <th scope="col">Ciudad</th>
                 <th scope="col">Fecha</th>
@@ -84,6 +93,7 @@ export default async function PaginaPedidos({
                     ) : null}
                   </td>
                   <td data-etiqueta="Pago">{ETIQUETA_METODO_PAGO[f.payment_method] ?? f.payment_method}</td>
+                  <td data-etiqueta="Canal">{etiquetaCanal(f.sale_source)}</td>
                   <td data-etiqueta="Total">{dinero(f.total_customer, f.currency_code)}</td>
                   <td data-etiqueta="Ciudad" className="adm-suave">{f.shipping_city_name ?? '—'}</td>
                   <td data-etiqueta="Fecha" className="adm-suave">{fecha.format(new Date(f.created_at))}</td>

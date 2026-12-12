@@ -178,7 +178,7 @@ export const TC = {
       manual: 'Pedido por WhatsApp',
     } as Record<string, string>,
     titulos: {
-      pendiente_pago: 'Estamos esperando tu pago.',
+      pendiente_pago: 'Falta tu pago para confirmar el pedido.',
       pago_rechazado: 'El pago no se pudo completar.',
       expirado: 'Este pedido venció.',
       esperando_abono: '¡Excelente elección! Tu pedido ya está casi listo.',
@@ -197,7 +197,7 @@ export const TC = {
       requiere_reembolso: 'Estamos revisando tu pago para devolvértelo.',
     } as Record<string, string>,
     textos: {
-      pendiente_pago: 'Apenas el pago se confirme, te avisamos. Si ya pagaste, esta página se actualiza sola.',
+      pendiente_pago: 'Tu pedido todavía no está pagado: toca «Continuar con el pago». Si ya pagaste, esta página se actualiza sola.',
       pago_rechazado: 'No te preocupes: puedes intentarlo de nuevo con el mismo pedido.',
       expirado: 'Pasó el tiempo para pagar y liberamos los productos. Puedes volver a armar tu bolso cuando quieras.',
       esperando_abono:

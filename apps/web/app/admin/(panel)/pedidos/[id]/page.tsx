@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ESTADOS_REINTENTO_ENVIO } from '@izao/mastershop';
 import { money, toDecimalString, type CurrencyCode } from '@izao/core/money';
 import { destinosCorreccion, isOrderStatus, puedeTransicionar } from '@izao/core/order-state';
+import { RefrescoPanel } from '@/components/admin/RefrescoPanel';
 import { CambiarEstadoPedido } from '@/components/admin/CambiarEstadoPedido';
 import { AccionConTexto, AccionSimple, FormularioNota } from '@/components/admin/AccionesPedido';
 import { ConfirmacionContraEntrega } from '@/components/admin/ConfirmacionContraEntrega';
@@ -76,6 +77,7 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
         <Link href="/admin/pedidos">Pedidos</Link> / {p.number}
       </p>
       <div className="adm-cabecera">
+        <RefrescoPanel />
         <h1>Pedido {p.number}</h1>
         <span className="adm-insignia">{ETIQUETA_ESTADO_PEDIDO[p.status] ?? p.status}</span>
         {d.envio?.has_novelty ? <span className="adm-insignia adm-insignia-aviso">Novedad</span> : null}

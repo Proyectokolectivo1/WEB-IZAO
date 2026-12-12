@@ -4,7 +4,7 @@
  */
 import { NextResponse } from 'next/server';
 import { adminParaApiDe } from '@/lib/admin/crud/servidor';
-import { MARGEN_MS, type RespuestaNuevos } from '@/lib/admin/pedidos/avisos';
+import { ESTADOS_SIN_AVISO, MARGEN_MS, type RespuestaNuevos } from '@/lib/admin/pedidos/avisos';
 import { dinero } from '@/lib/admin/pedidos/detalle-servidor';
 import { ETIQUETA_ESTADO_PEDIDO, ETIQUETA_METODO_PAGO } from '@/lib/admin/pedidos/etiquetas';
 import { crearClienteServicio } from '@/lib/auth/supabase/servicio';
@@ -23,16 +23,18 @@ export async function GET(request: Request) {
 
   const { data, error } = await crearClienteServicio()
     .from('orders')
-    .select('id, number, country_code, currency_code, total_customer, payment_method, status, shipping_city_name, created_at')
-    .gt('created_at', new Date(desde - MARGEN_MS).toISOString())
+    .select('id, number, country_code, currency_code, total_customer, payment_method, status, shipping_city_name, created_at, paid_at')
+    // Un pago en línea se avisa al pagarse (`paid_at`), no al crearse.
+    .or(`created_at.gt.${new Date(desde - MARGEN_MS).toISOString()},paid_at.gt.${new Date(desde - MARGEN_MS).toISOString()}`)
+    .not('status', 'in', `(${ESTADOS_SIN_AVISO.join(',')})`)
     .order('created_at', { ascending: true })
     .limit(20);
   if (error) return NextResponse.json({ error: 'lectura' }, { status: 500, headers: SIN_CACHE });
 
   const filas = data ?? [];
   const respuesta: RespuestaNuevos = {
-    // El cursor es el último pedido entregado; sin pedidos no se mueve.
-    cursor: filas.at(-1)?.created_at ?? new Date(desde).toISOString(),
+    // El cursor es el último momento entregado; sin pedidos no se mueve.
+    cursor: new Date(Math.max(desde, ...filas.flatMap((f) => [Date.parse(f.created_at), f.paid_at ? Date.parse(f.paid_at) : 0]))).toISOString(),
     pedidos: filas.map((f) => ({
       id: f.id,
       numero: f.number,

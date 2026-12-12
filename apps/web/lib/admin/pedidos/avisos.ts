@@ -21,3 +21,6 @@ export function sinAvisar(vistos: Set<string>, pedidos: readonly PedidoNuevo[]):
   for (const p of nuevos) vistos.add(p.id);
   return nuevos;
 }
+
+/** Pago en línea sin terminar: todavía no es una venta y no se avisa. */
+export const ESTADOS_SIN_AVISO = ['pendiente_pago', 'pago_rechazado', 'expirado'] as const;
