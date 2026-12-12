@@ -21,11 +21,13 @@
 import { Queue } from 'bullmq';
 import { transicionar, type OrderStatus } from '@izao/core/order-state';
 import { COLA_CARRIER } from '@izao/mastershop';
+import { crearClienteSistecredito } from '@izao/sistecredito';
 import { crearClienteWompi } from '@izao/wompi';
 import { JOB_COD_INICIAR, jobIdCodIniciar, type DatosJobCodIniciar } from '@izao/whatsapp';
 import { encolarTransportadora } from '../carrier/index.js';
+import { combinarConciliadores, crearConciliadorSistecredito } from '../payments/conciliacion-sistecredito.js';
 import { crearConciliadorWompi, type ConciliadorWompi, type ResultadoConciliacion } from '../payments/conciliacion.js';
-import { crearFuentePostgrest } from '../payments/fuente-postgrest.js';
+import { crearFuentePostgrest, crearFuenteSistecreditoPostgrest } from '../payments/fuente-postgrest.js';
 import { crearFuenteCodPostgrest } from './fuente-postgrest.js';
 import { conRecalculoMetricas, type RecalcularMetricasPedido } from '../metrics/tras-transicion.js';
 import type { FuenteBarrido, FuenteCod, PedidoPorVencer } from './fuente.js';
@@ -208,12 +210,20 @@ export function dependenciasBarridoDesdeEnv(
     throw new Error('Faltan SUPABASE_URL, SUPABASE_SECRET_KEY o APP_ENCRYPTION_KEY para el barrido de pedidos');
   }
   const o = { supabaseUrl, secretKey, claveCifrado };
-  const conciliador = crearConciliadorWompi({
+  const wompi = crearConciliadorWompi({
     fuente: conRecalculoMetricas(crearFuentePostgrest(o), recalcularMetricas),
     cliente: (c) => crearClienteWompi({ ambiente: c.ambiente, llavePrivada: c.llavePrivada }),
     encolarTransportadora: encolarTransportadora(colaCarrierDe(colaCod)),
     cancelarJobsCod: cancelarJobsCod ?? (async () => {}),
   });
+  const conciliador = combinarConciliadores(
+    wompi,
+    crearConciliadorSistecredito({
+      fuente: conRecalculoMetricas(crearFuenteSistecreditoPostgrest(o), recalcularMetricas),
+      cliente: (c) => crearClienteSistecredito({ credenciales: c }),
+      encolarTransportadora: encolarTransportadora(colaCarrierDe(colaCod)),
+    }),
+  );
   return {
     fuente: conRecalculoMetricas(crearFuenteCodPostgrest(o), recalcularMetricas),
     encolarInicioCod: encoladorInicioCod(colaCod),

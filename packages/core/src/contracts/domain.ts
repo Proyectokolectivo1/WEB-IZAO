@@ -31,7 +31,7 @@ export function isFinancingMethod(method: string): method is FinancingProvider {
 export const ESTADO_INTEGRACION_METODO = Object.freeze({
   wompi: 'lista',
   addi: 'lista',
-  sistecredito: 'pendiente_documentacion',
+  sistecredito: 'lista',
   cod: 'lista',
 } as const satisfies Record<PaymentMethod, 'lista' | 'pendiente_documentacion'>);
 export type EstadoIntegracionMetodo = (typeof ESTADO_INTEGRACION_METODO)[PaymentMethod];

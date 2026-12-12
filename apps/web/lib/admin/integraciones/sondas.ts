@@ -7,6 +7,7 @@
  */
 import { currencyForCountry } from '@izao/core/money';
 import { MasterShopClient } from '@izao/mastershop';
+import { parseSistecreditoCredentials, probarCredencialesSistecredito } from '@izao/sistecredito';
 import { VERSION_GRAPH_POR_DEFECTO } from '@izao/whatsapp';
 import { ErrorWompi, WOMPI_API_BASE, crearClienteWompi } from '@izao/wompi';
 import {
@@ -81,6 +82,12 @@ function sondasReales(fetchImpl: typeof fetch): Record<ProveedorId, Sonda> {
       return new MasterShopClient({ apiKey, fetch: fetchImpl, timeoutMs: TIEMPO_MS, ...(currency ? { currency } : {}) }).testCredentials();
     },
 
+    async sistecredito({ ambiente, valores }) {
+      const c = parseSistecreditoCredentials(valores, ambiente);
+      if (!c.ok) return { ok: false, message: 'Faltan llaves de Sistecrédito.' };
+      return probarCredencialesSistecredito(c.credenciales, { fetchImpl, timeoutMs: TIEMPO_MS });
+    },
+
     async wompi({ ambiente, valores }) {
       const base = WOMPI_API_BASE[ambiente];
       // 1) La llave pública se consulta sin autenticación: existe y pertenece al ambiente.
@@ -153,7 +160,7 @@ function sondasReales(fetchImpl: typeof fetch): Record<ProveedorId, Sonda> {
 }
 
 export function crearSondas(modo: ModoIntegraciones, fetchImpl: typeof fetch = fetch): Record<ProveedorId, Sonda> {
-  const base = modo === 'mock' ? { wompi: sondaMock('wompi'), mastershop: sondaMock('mastershop'), whatsapp: sondaMock('whatsapp'), openrouter: sondaMock('openrouter'), meta_ads: sondaMock('meta_ads'), meta_pixel: sondaMock('meta_pixel'), ga4: sondaMock('ga4'), tiktok_pixel: sondaMock('tiktok_pixel'), correo: sondaMock('correo') } : sondasReales(fetchImpl);
+  const base = modo === 'mock' ? { wompi: sondaMock('wompi'), sistecredito: sondaMock('sistecredito'), mastershop: sondaMock('mastershop'), whatsapp: sondaMock('whatsapp'), openrouter: sondaMock('openrouter'), meta_ads: sondaMock('meta_ads'), meta_pixel: sondaMock('meta_pixel'), ga4: sondaMock('ga4'), tiktok_pixel: sondaMock('tiktok_pixel'), correo: sondaMock('correo') } : sondasReales(fetchImpl);
   // Defensa final: lo que devuelva una sonda se limpia de secretos y se acota.
   const salida = {} as Record<ProveedorId, Sonda>;
   for (const id of Object.keys(base) as ProveedorId[]) {

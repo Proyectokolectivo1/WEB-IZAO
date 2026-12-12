@@ -245,7 +245,7 @@ describe('fuente PostgREST de contra entrega', () => {
       expect(await fuente.solicitudesFinanciacionVencidas(30)).toEqual([{ payment_id: 'pago-1', order_id: ORDER, provider: 'addi' }]);
       expect(llamadas[0]!.metodo).toBe('GET');
       expect(llamadas[0]!.url).toContain(
-        'payments?provider=in.(addi)&purpose=eq.financing&status=in.(created,pending)' +
+        'payments?provider=in.(addi,sistecredito)&purpose=eq.financing&status=in.(created,pending)' +
           '&select=id,order_id,provider,orders!inner(status)&orders.status=eq.expirado&order=created_at.asc&limit=30',
       );
     });

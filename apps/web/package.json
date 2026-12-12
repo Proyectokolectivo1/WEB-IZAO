@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@izao/addi": "workspace:*",
+    "@izao/sistecredito": "workspace:*",
     "@izao/core": "workspace:*",
     "@izao/mastershop": "workspace:*",
     "@izao/meta-pixel": "workspace:*",

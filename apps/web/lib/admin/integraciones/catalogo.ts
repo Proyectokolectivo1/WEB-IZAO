@@ -1,12 +1,13 @@
 /**
  * Proveedores con credenciales administrables desde el panel (§24.1, §26.3). Cada uno declara su esquema en
  * `packages/integrations/{proveedor}`; el panel genera el formulario desde ahí. Código puro (sin servidor).
- * Addi y Sistecrédito se agregan aquí cuando existan sus esquemas. OpenRouter es global (sin país); su esquema vive aquí
+ * Addi se agrega aquí cuando haya contrato. OpenRouter es global (sin país); su esquema vive aquí
  * porque no tiene paquete propio (el adaptador del chat está en `lib/store/chat/openrouter.ts`).
  */
 import type { CredentialField, CredentialSchema } from '@izao/core/contracts';
 import { maskedPreview, validateCredentials } from '@izao/core/contracts';
 import { MASTERSHOP_CREDENTIALS, parseMasterShopCredentials } from '@izao/mastershop';
+import { SISTECREDITO_CREDENTIALS } from '@izao/sistecredito';
 import { WHATSAPP_CREDENTIALS, leerCredencialesWhatsApp } from '@izao/whatsapp';
 import { WOMPI_CREDENTIALS, parseWompiCredentials } from '@izao/wompi';
 import type { ErroresCampo } from '../crud/comun';
@@ -16,7 +17,7 @@ export type AmbienteIntegracion = 'sandbox' | 'production';
 /** `global` = credencial sin país (`country_code = null`), como OpenRouter. */
 export type AmbitoIntegracion = PaisIntegracion | 'global';
 export const AMBITO_GLOBAL = 'global' as const;
-export type ProveedorId = 'wompi' | 'mastershop' | 'whatsapp' | 'openrouter' | 'meta_ads' | 'meta_pixel' | 'ga4' | 'tiktok_pixel' | 'correo';
+export type ProveedorId = 'wompi' | 'sistecredito' | 'mastershop' | 'whatsapp' | 'openrouter' | 'meta_ads' | 'meta_pixel' | 'ga4' | 'tiktok_pixel' | 'correo';
 
 /** Esquema de OpenRouter: una sola llave, sin país ni sandbox (la API no tiene entorno de pruebas). */
 export const OPENROUTER_CREDENTIALS: CredentialSchema = {
@@ -118,6 +119,12 @@ export const PROVEEDORES: readonly ProveedorPanel[] = [
     nombre: 'Wompi',
     descripcion: 'Pago completo con tarjeta, PSE y otros medios, y link de pago del abono de contra entrega.',
     esquema: WOMPI_CREDENTIALS,
+  },
+  {
+    id: 'sistecredito',
+    nombre: 'Sistecrédito',
+    descripcion: 'Financiación a cuotas en Colombia. El método se activa en Pagos.',
+    esquema: SISTECREDITO_CREDENTIALS,
   },
   {
     id: 'mastershop',

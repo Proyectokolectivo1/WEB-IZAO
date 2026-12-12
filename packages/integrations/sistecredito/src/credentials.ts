@@ -1,11 +1,7 @@
 /**
- * Esquema declarado de credenciales de Sistecrédito (§12.4, §26.3, D-032). El panel genera el formulario desde
- * aquí y guarda cifrado en `integration_credentials` (provider `sistecredito`, país `CO`, ambiente).
- *
- * `[VERIFICAR]`: Sistecrédito no publica documentación técnica abierta; los campos son el **esquema inicial** de
- * la especificación (llave de suscripción, application key, application token, comercio y tienda) y se ajustan
- * cuando el dueño entregue la documentación de su contrato (`docs/integraciones/`). No hay endpoints aquí:
- * ninguna URL de Sistecrédito se inventa.
+ * Credenciales de Sistecrédito (§12.4, §26.3, D-066; guías G-ALI-08/10/12). El panel genera el formulario desde
+ * aquí y guarda cifrado en `integration_credentials` (provider `sistecredito`, país `CO`, ambiente). El ambiente
+ * decide la cabecera `SCOrigen` (`Staging` / `Production`).
  */
 import { validateCredentials } from '@izao/core/contracts';
 import type { CredentialSchema, CredentialValidationIssue, Environment } from '@izao/core/contracts';
@@ -15,11 +11,9 @@ export const SISTECREDITO_CREDENTIALS: CredentialSchema = {
   countries: ['CO'],
   environments: ['sandbox', 'production'],
   fields: [
-    { key: 'subscription_key', label: 'Llave de suscripción', secret: true, required: true, kind: 'text', help: 'La entrega Sistecrédito.' },
-    { key: 'application_key', label: 'Application key', secret: true, required: true, kind: 'text' },
-    { key: 'application_token', label: 'Application token', secret: true, required: true, kind: 'text' },
-    { key: 'merchant_id', label: 'Identificador del comercio', secret: false, required: true, kind: 'text' },
-    { key: 'store_id', label: 'Identificador de la tienda', secret: false, required: false, kind: 'text', help: 'Opcional según el contrato.' },
+    { key: 'subscription_key', label: 'Llave de suscripción (Ocp-Apim-Subscription-Key)', secret: true, required: true, kind: 'text', help: 'La entrega Sistecrédito.' },
+    { key: 'application_key', label: 'Application key (identificador de la tienda, storeId)', secret: true, required: true, kind: 'text' },
+    { key: 'application_token', label: 'Application token (identificador del comercio, vendorId)', secret: true, required: true, kind: 'text' },
   ],
 };
 
@@ -28,8 +22,6 @@ export interface SistecreditoCredentials {
   subscriptionKey: string;
   applicationKey: string;
   applicationToken: string;
-  merchantId: string;
-  storeId: string | null;
 }
 
 export type ResultadoCredencialesSistecredito =
@@ -57,8 +49,6 @@ export function parseSistecreditoCredentials(values: unknown, ambiente: Environm
       subscriptionKey: v('subscription_key'),
       applicationKey: v('application_key'),
       applicationToken: v('application_token'),
-      merchantId: v('merchant_id'),
-      storeId: v('store_id') || null,
     },
   };
 }

@@ -10,6 +10,7 @@ import type { ConfirmRedemptionResult, PaymentPurpose, PaymentStatus, StockFunct
 import { fromDbAmount, toSafeNumber, type CountryCode, type CurrencyCode } from '@izao/core/money';
 import type { OrderStatus } from '@izao/core/order-state';
 import type { StockState } from '@izao/core/contracts';
+import { parseSistecreditoCredentials } from '@izao/sistecredito';
 import { parseWompiCredentials } from '@izao/wompi';
 import {
   aplicarTransicionRpc,
@@ -21,6 +22,8 @@ import {
 } from '../postgrest.js';
 import { ESTADOS_COBRO, type FuenteConciliacion, type PagoPorConciliar } from './conciliacion.js';
 import type { FuenteFinanciacionWorker, FuentePagosWorker, PagoFila } from './fuente.js';
+import type { FuenteConciliacionSistecredito } from './conciliacion-sistecredito.js';
+import type { FuenteSistecreditoWorker } from './sistecredito-transaccion.js';
 
 export { ErrorPostgrest, interpretarTransicion, type OpcionesPostgrest } from '../postgrest.js';
 
@@ -76,7 +79,28 @@ export function crearFuenteAddiPostgrest(o: OpcionesPostgrest): FuenteFinanciaci
   return fuenteDeProveedor(crearClientePostgrest(o), 'addi');
 }
 
-function fuenteDeProveedor(c: ClientePostgrest, proveedor: 'wompi' | 'addi'): FuenteFinanciacionWorker {
+export function crearFuenteSistecreditoPostgrest(o: OpcionesPostgrest): FuenteSistecreditoWorker & FuenteConciliacionSistecredito {
+  const c = crearClientePostgrest(o);
+  return {
+    ...fuenteDeProveedor(c, 'sistecredito'),
+    async credencialesSistecredito() {
+      const cred = await c.credencial('sistecredito', 'CO', 'pagos');
+      if (!cred) return null;
+      const p = parseSistecreditoCredentials(cred.valores, cred.ambiente);
+      if (!p.ok) console.error(`[pagos] credenciales de Sistecrédito incompletas: ${p.problemas.map((x) => x.key).join(',')}`);
+      return p.ok ? p.credenciales : null;
+    },
+    async solicitudesPorConciliar(desde, estados, limite) {
+      const ruta =
+        `payments?provider=eq.sistecredito&purpose=eq.financing&provider_transaction_id=not.is.null&status=in.(created,pending,approved)` +
+        `&created_at=gte.${encodeURIComponent(desde.toISOString())}&orders.status=in.(${estados.join(',')})` +
+        `&order=created_at.desc&limit=${limite}&select=${COLUMNAS_PAGO},orders!inner(status)`;
+      return (await c.filas('payments', ruta)).map(aPago);
+    },
+  };
+}
+
+function fuenteDeProveedor(c: ClientePostgrest, proveedor: 'wompi' | 'addi' | 'sistecredito'): FuenteFinanciacionWorker {
   const { pedir, filas } = c;
   const rpc = (nombre: string, orderId: string) => c.rpcPedido(nombre, orderId);
   const actor = `webhook:${proveedor}`;

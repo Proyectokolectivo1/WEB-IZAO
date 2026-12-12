@@ -163,14 +163,23 @@ describe('POST /api/checkout: crear pedido', () => {
     expect(soloPedido(f).fila.financing_surcharge_pct).toBe('12.50');
   });
 
-  it('Sistecrédito activo en el panel pero pendiente de documentación → 400 en payment_method, sin pedido (D-032)', async () => {
+  it('Sistecrédito activo: crea el pedido pendiente_pago con recargo y next_step pay_sistecredito (D-066)', async () => {
     const f = fuenteDePrueba();
-    expect(f.config.get('CO')!.metodos.find((m) => m.method === 'sistecredito')?.is_enabled).toBe(true);
-    const r = await crearPedidoCheckout(f, cuerpo({ payment_method: 'sistecredito' }), AHORA);
-    expect(r).toMatchObject({ ok: false, status: 400, cuerpo: { error: 'INVALID_INPUT' } });
-    if (!r.ok) expect(r.cuerpo.issues?.map((i) => i.path)).toContainEqual('payment_method');
+    const c = exito(await crearPedidoCheckout(f, cuerpo({ payment_method: 'sistecredito' }), AHORA));
+    expect(c.next_step).toBe('pay_sistecredito');
+    expect(soloPedido(f).fila.financing_surcharge_pct).toBe('12.50');
+  });
+
+  it('Sistecrédito con un documento que no admite → 400 en document.type, sin pedido', async () => {
+    const f = fuenteDePrueba();
+    const r = await crearPedidoCheckout(
+      f,
+      cuerpo({ payment_method: 'sistecredito', document: { type: 'PAS', number: 'AB123456' } }),
+      AHORA,
+    );
+    expect(r).toMatchObject({ ok: false, status: 400 });
+    if (!r.ok) expect(r.cuerpo.issues?.map((i) => i.path)).toContainEqual('document.type');
     expect(f.pedidos.size).toBe(0);
-    expect(f.llamadas).not.toContain('crearPedido');
   });
 
   it('método inactivo del país → 400 en payment_method', async () => {

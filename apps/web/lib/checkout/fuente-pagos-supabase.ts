@@ -10,6 +10,7 @@ import { toSafeNumber, type CountryCode } from '@izao/core/money';
 import { ORDER_STATUSES } from '@izao/core/order-state';
 import { amountSchema, countryCodeSchema, currencyCodeSchema } from '@izao/core/schemas';
 import { parseAddiCredentials, type AddiCredentials } from '@izao/addi';
+import { parseSistecreditoCredentials, type SistecreditoCredentials } from '@izao/sistecredito';
 import { parseWompiCredentials, type WompiCredentials } from '@izao/wompi';
 import { ErrorDb, clienteDb } from '@/lib/db/cliente';
 import { aplicarEventoPedidoDb } from '@/lib/db/pedidos';
@@ -64,7 +65,7 @@ function fallo(tabla: string, error: { code?: string } | null): never {
  * varias o no se puede descifrar. Nunca registra valores: solo el nombre del error.
  */
 async function credencialActivaCo(
-  provider: 'wompi' | 'addi',
+  provider: 'wompi' | 'addi' | 'sistecredito',
 ): Promise<{ valores: unknown; ambiente: 'sandbox' | 'production' } | null> {
   const clave = process.env.APP_ENCRYPTION_KEY;
   if (!clave) return null;
@@ -112,6 +113,15 @@ export async function credencialesAddiActivas(): Promise<AddiCredentials | null>
   if (!c) return null;
   const p = parseAddiCredentials(c.valores, c.ambiente);
   if (!p.ok) console.error(`[pagos] credenciales de Addi incompletas: ${p.problemas.map((x) => x.key).join(',')}`);
+  return p.ok ? p.credenciales : null;
+}
+
+/** Credencial activa de Sistecrédito para CO. `null` si no hay o no sirve. */
+export async function credencialesSistecreditoActivas(): Promise<SistecreditoCredentials | null> {
+  const c = await credencialActivaCo('sistecredito');
+  if (!c) return null;
+  const p = parseSistecreditoCredentials(c.valores, c.ambiente);
+  if (!p.ok) console.error(`[pagos] credenciales de Sistecrédito incompletas: ${p.problemas.map((x) => x.key).join(',')}`);
   return p.ok ? p.credenciales : null;
 }
 

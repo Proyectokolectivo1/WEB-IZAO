@@ -9,7 +9,7 @@
  * una sola transacción; un rechazo no deja nada escrito.
  *
  * El cobro lo prepara `http.ts`: Wompi con `pago-wompi.ts` y Addi con `pago-addi.ts`; el abono de contra entrega
- * lo encola. Sistecrédito no se acepta mientras su integración esté pendiente (`soloMetodosVendibles`, D-032).
+ * lo encola. la transacción de Sistecrédito se crea desde la página del pedido (`pago-sistecredito.ts`, D-066).
  * Atribución (`influencer_id`, `utm`, `click_ids` → `orders.sale_source`): de las cookies con
  * `atribucionDelPedido`, validada en el servidor; nunca bloquea la venta ni entra en la huella.
  * Consentimiento de marketing (`orders.marketing_consent`, habilita el Purchase de la API de Conversiones): de la cookie
@@ -19,6 +19,7 @@
  */
 import { z } from 'zod';
 import { problemasClienteAddi } from '@izao/addi';
+import { problemasClienteSistecredito } from '@izao/sistecredito';
 import { COUNTRY_CURRENCY, type CountryCode } from '@izao/core/money';
 import {
   calcularPrecios,
@@ -306,7 +307,7 @@ export async function crearPedidoCheckout(
   try {
     const leida = await fuente.configPais(pais);
     if (!leida || COUNTRY_CURRENCY[pais] !== leida.ajustes.currency_code) return NO_DISPONIBLE();
-    // Un método cuya integración no puede cobrar (Sistecrédito sin documentación, D-032) cuenta como inactivo
+    // Un método cuya integración no puede cobrar (`soloMetodosVendibles`) cuenta como inactivo
     // aunque el panel lo tenga encendido: el esquema lo rechaza y `manual` queda permitido si no hay otro.
     const config = { ...leida, metodos: soloMetodosVendibles(leida.metodos) };
     const activos = config.metodos.filter((m) => m.is_enabled).map((m) => m.method);
@@ -322,6 +323,14 @@ export async function crearPedidoCheckout(
         contact_phone_e164: entrada.contact.phone_e164,
       });
       if (problemas.length > 0) return falla(400, { error: 'INVALID_INPUT', issues: problemas.map(({ path, message }) => ({ path, message })) });
+    }
+
+    if (entrada.payment_method === 'sistecredito') {
+      const problemas = problemasClienteSistecredito({
+        document_type: entrada.document.type,
+        document_number: entrada.document.number,
+      });
+      if (problemas.length > 0) return falla(400, { error: 'INVALID_INPUT', issues: problemas });
     }
 
     // 2. Idempotencia (doble clic, reintento del navegador): misma clave y mismo contenido
