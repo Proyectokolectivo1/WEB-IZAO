@@ -11,15 +11,9 @@
  *    abandonado o error del último intento → `pago_rechazado` (la página de estado ofrece otros métodos).
  * Idempotente: repetir el mismo callback no duplica transiciones ni eventos.
  */
-import { transicionar, type JsonValue, type OrderStatus } from '@izao/core/order-state';
-import { comisionPasarela } from '@izao/core/pricing';
 import { estadoCallbackAddi, type DatosJobAddi } from '@izao/addi';
-import {
-  ErrorReintentable,
-  aprobarPagoCompleto,
-  type AccionPago,
-  type ResultadoJob,
-} from './aprobacion.js';
+import { type AccionPago, type ResultadoJob } from './aprobacion.js';
+import { aplicarEstadoFinanciacion } from './financiacion.js';
 import type { FuenteFinanciacionWorker, PagoFila } from './fuente.js';
 
 export interface DepsJobAddi {
@@ -29,9 +23,7 @@ export interface DepsJobAddi {
   ahora?: () => Date;
 }
 
-const ACTOR = 'webhook:addi';
 const JOB = 'addi.callback';
-const FINALES_NO_APROBADOS = new Set(['declined', 'voided', 'error', 'expired']);
 
 export async function procesarCallbackAddi(datos: DatosJobAddi, deps: DepsJobAddi): Promise<ResultadoJob> {
   const { fuente } = deps;
@@ -72,53 +64,12 @@ export async function procesarCallbackAddi(datos: DatosJobAddi, deps: DepsJobAdd
     return terminar('monto_no_coincide', pedido.id, false);
   }
 
-  if (pago.status === 'approved' && st.status !== 'approved') {
-    // Un aprobado no se degrada: lo revisa el admin.
-    await fuente.registrarAlerta(pedido.id, `aprobado_luego_${st.status}`, ref);
-    return terminar('sin_cambio', pedido.id, true);
-  }
-  if (FINALES_NO_APROBADOS.has(pago.status) && st.status === 'pending') {
-    // PENDING que llega después de un estado final (reintentos de Addi fuera de orden).
-    return terminar('sin_cambio', pedido.id, true);
-  }
-  if (pago.status !== st.status || pago.provider_transaction_id !== cb.applicationId) {
-    let fee: bigint | null = null;
-    if (st.status === 'approved') {
-      const cfg = await fuente.comision(pedido.country_code, 'addi');
-      fee = cfg ? comisionPasarela(pago.amount, cfg) : null;
-    }
-    await fuente.actualizarPago(pago.id, {
-      status: st.status,
-      provider_transaction_id: cb.applicationId,
-      fee_amount: fee,
-      raw_last_event: st.raw,
-    });
-  }
-
-  const paso = async (from: OrderStatus, to: OrderStatus, extra: { paid_at?: Date } = {}): Promise<void> => {
-    const r = transicionar({ from, to, actor: ACTOR, payload: ref as Record<string, JsonValue> });
-    if (!r.ok) throw new Error(`Transición inválida ${from} → ${to}: ${r.error.code}`);
-    const aplicada = await fuente.aplicarTransicion(pedido.id, r.event, extra);
-    if (!aplicada) throw new ErrorReintentable('conflicto_estado', JOB);
-  };
-
-  switch (st.status) {
-    case 'pending':
-    case 'created':
-      return terminar('sin_cambio', pedido.id, true);
-    case 'declined':
-    case 'voided':
-    case 'error':
-    case 'expired': {
-      const pagos = await fuente.pagosDelPedido(pedido.id);
-      const ultimo = pagos.filter((p) => p.purpose === 'financing').at(-1);
-      if (pedido.status === 'pendiente_pago' && ultimo?.id === pago.id) {
-        await paso('pendiente_pago', 'pago_rechazado');
-        return terminar('pago_rechazado', pedido.id, true);
-      }
-      return terminar('sin_cambio', pedido.id, true);
-    }
-    case 'approved':
-      return aprobarPagoCompleto(deps, pedido, pago, ref, paso, terminar, ahora());
-  }
+  return aplicarEstadoFinanciacion(
+    deps,
+    pedido,
+    pago,
+    { proveedor: 'addi', job: JOB, status: st.status, transactionId: cb.applicationId, raw: st.raw, ref },
+    terminar,
+    ahora(),
+  );
 }

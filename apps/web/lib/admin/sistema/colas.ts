@@ -13,7 +13,7 @@ import { COLA_PAGOS } from '@izao/wompi';
 /** Mismas colas que `apps/worker/src/queues.ts` (QUEUE_NAMES). */
 export const COLAS = [
   { nombre: 'sistema', etiqueta: 'Sistema (mantenimiento y métricas)' },
-  { nombre: COLA_PAGOS, etiqueta: 'Pagos (Wompi y Addi)' },
+  { nombre: COLA_PAGOS, etiqueta: 'Pagos (Wompi, Addi y Sistecrédito)' },
   { nombre: COLA_COD, etiqueta: 'Contra entrega' },
   { nombre: COLA_WHATSAPP, etiqueta: 'WhatsApp' },
   { nombre: COLA_CARRIER, etiqueta: 'Transportadora (MasterShop)' },

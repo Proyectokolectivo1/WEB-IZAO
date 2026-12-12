@@ -36,3 +36,4 @@ Con el dueño: pagar IZ-CO-000041 (o uno nuevo) con Transferencia Bancolombia/QR
 ## Decisiones que necesitan al líder
 - ¿`cancelado → requiere_reembolso` como estado visible o acción «Marcar reembolsado»? (hoy alerta, D-037 y D-061).
 - Anexo B (D-025), proveedor de correo, documentación de Sistecrédito y contrato de Addi.
+- 2026-12-11 Sistecrédito implementado (D-066): credenciales en Integraciones, método en Pagos, webhook `/api/webhooks/sistecredito`, job `sistecredito.transaccion` y conciliación en el barrido. Falta: llaves de Staging del dueño y una prueba real de punta a punta.

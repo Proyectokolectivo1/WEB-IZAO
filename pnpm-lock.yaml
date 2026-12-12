@@ -44,6 +44,9 @@ importers:
       '@izao/meta-pixel':
         specifier: workspace:*
         version: link:../../packages/integrations/meta-pixel
+      '@izao/sistecredito':
+        specifier: workspace:*
+        version: link:../../packages/integrations/sistecredito
       '@izao/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -132,6 +135,9 @@ importers:
       '@izao/meta-pixel':
         specifier: workspace:*
         version: link:../../packages/integrations/meta-pixel
+      '@izao/sistecredito':
+        specifier: workspace:*
+        version: link:../../packages/integrations/sistecredito
       '@izao/whatsapp':
         specifier: workspace:*
         version: link:../../packages/integrations/whatsapp

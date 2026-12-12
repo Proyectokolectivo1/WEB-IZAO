@@ -6,6 +6,7 @@ import { enlaceWhatsapp } from '@/lib/store/contacto';
 import { formatearFecha, formatearPrecio } from '@/lib/store/pais';
 import { TC } from '@/lib/store/textos-checkout';
 import { T } from '@/lib/store/textos';
+import { BotonSistecredito } from './BotonSistecredito';
 import { RefrescarEstado } from './RefrescarEstado';
 import { Totales, type FilaTotal } from './Totales';
 
@@ -53,7 +54,9 @@ export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio }: Props
   );
   const enlaceWa = enlaceWhatsapp(whatsappAsesor, mensajeWa);
   // Contra entrega se cierra por WhatsApp con un asesor (D-064): aquí no hay link de abono.
-  const pago = pedido.pagoPendiente?.proposito === 'cod_deposit' ? null : pedido.pagoPendiente;
+  // La URL de Sistecrédito es de un solo uso: su botón pide una nueva al pulsarlo (D-066).
+  const conSistecredito = pedido.metodo === 'sistecredito' && (pedido.estado === 'pendiente_pago' || pedido.estado === 'pago_rechazado');
+  const pago = pedido.pagoPendiente?.proposito === 'cod_deposit' || pedido.metodo === 'sistecredito' ? null : pedido.pagoPendiente;
 
   return (
     <article className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16">
@@ -75,6 +78,7 @@ export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio }: Props
               {TC.pedido.continuarPago}
             </a>
           ) : null}
+          {conSistecredito ? <BotonSistecredito pais={pais} /> : null}
           {pedido.estado === 'pendiente_manual' && enlaceWa ? (
             <a href={enlaceWa} target="_blank" rel="noopener" className={clasesBoton({ tamano: 'lg' })}>
               <Icono nombre="chat" />

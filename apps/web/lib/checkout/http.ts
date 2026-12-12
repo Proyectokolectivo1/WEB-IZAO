@@ -10,6 +10,8 @@ import { ipCliente, type LimitadorTasa } from './limite-tasa';
 import { datosMetaDelNavegador, type DatosMetaNavegador } from './datos-meta';
 import { leerAtribucion } from '@/lib/store/atribucion/captura';
 import type { AddiCredentials, ClienteAddi } from '@izao/addi';
+import { prepararPagoSistecredito, type FuentePagosSistecredito, type ResultadoPagoSistecredito } from './pago-sistecredito';
+import type { ClienteSistecredito, SistecreditoCredentials } from '@izao/sistecredito';
 import { prepararPagoAddi, type FuentePagosAddi, type ResultadoPagoAddi } from './pago-addi';
 import { prepararPagoWompi, type FuentePagos, type PedidoParaPago, type ResultadoPago } from './pago-wompi';
 import { entradaVistaPreviaSchema, paisEntradaSchema, vistaPrevia } from './vista-previa';
@@ -20,6 +22,10 @@ export interface DepsPagos {
   urlSitio: string;
   /** Si está, el checkout con Addi deja lista la solicitud de crédito (`payment` con la URL de Addi). */
   addi?: () => FuentePagosAddi;
+  /** Transacción de Sistecrédito (se crea al pulsar el botón de la página del pedido). */
+  sistecredito?: () => FuentePagosSistecredito;
+  /** Solo pruebas. */
+  clienteSistecredito?: (c: SistecreditoCredentials) => ClienteSistecredito;
   /** Solo pruebas: cliente de Addi con `fetch` falso. */
   clienteAddi?: (c: AddiCredentials) => ClienteAddi;
   /** Encola `metrics.recompute_day` tras una transición del pedido al preparar el cobro (best effort, D-033). */
@@ -182,6 +188,19 @@ export async function manejarCheckout(req: Request, deps: DepsCheckout): Promise
 }
 
 /** Solicitud de Addi del pedido (crear o reutilizar). `null` si el pedido no existe. */
+async function pagoSistecredito(pagos: DepsPagos, orderId: string, ahora: Date): Promise<ResultadoPagoSistecredito | null> {
+  if (!pagos.sistecredito) return { ok: false, motivo: 'metodo' };
+  const fuente = pagos.sistecredito();
+  const pedido = await fuente.pedidoPorId(orderId);
+  if (!pedido) return null;
+  return prepararPagoSistecredito(fuente, pedido, {
+    ahora,
+    urlSitio: pagos.urlSitio,
+    ...(pagos.clienteSistecredito ? { cliente: pagos.clienteSistecredito } : {}),
+    ...(pagos.recalcularMetricas ? { recalcularMetricas: pagos.recalcularMetricas } : {}),
+  });
+}
+
 async function pagoAddi(pagos: DepsPagos, orderId: string, ahora: Date): Promise<ResultadoPagoAddi | null> {
   if (!pagos.addi) return { ok: false, motivo: 'metodo' };
   const fuente = pagos.addi();
@@ -200,7 +219,9 @@ const entradaPagoSchema = z.object({
   token: z.string().min(16).max(128).regex(/^[A-Za-z0-9_-]+$/),
 });
 
-const ESTADO_HTTP: Record<Exclude<ResultadoPago | ResultadoPagoAddi, { ok: true }>['motivo'], number> = {
+const ESTADO_HTTP: Record<Exclude<ResultadoPago | ResultadoPagoAddi | ResultadoPagoSistecredito, { ok: true }>['motivo'], number> = {
+  solicitud_en_proceso: 409,
+  monto_minimo: 409,
   metodo: 409,
   estado: 409,
   pagado: 409,
@@ -234,7 +255,9 @@ export async function manejarPago(req: Request, deps: DepsPago): Promise<Respons
     const r =
       pedido.payment_method === 'addi'
         ? await pagoAddi(deps.pagos, pedido.id, ahora)
-        : await prepararPagoWompi(fuente, pedido, { ahora, urlSitio: deps.pagos.urlSitio });
+        : pedido.payment_method === 'sistecredito'
+          ? await pagoSistecredito(deps.pagos, pedido.id, ahora)
+          : await prepararPagoWompi(fuente, pedido, { ahora, urlSitio: deps.pagos.urlSitio });
     if (!r) return json({ error: 'NOT_FOUND' }, 404);
     if (!r.ok) return json({ error: 'PAYMENT_NOT_AVAILABLE', reason: r.motivo }, ESTADO_HTTP[r.motivo]);
     return json({ checkout_url: r.pago.checkout_url, expires_at: r.pago.expires_at.toISOString(), reused: r.reutilizado }, 200);

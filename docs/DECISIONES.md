@@ -215,7 +215,7 @@ Decisiones de `izao-admin` en T0.13:
 - **Callback** (lo expone la tienda): autenticación HTTP Basic con usuario y clave que la tienda define y entrega a Addi (decisión propia: clave ≥ 16 caracteres, usuario sin `:`); comparación en tiempo constante. Cuerpo `{orderId, applicationId, approvedAmount, currency, status, statusTimestamp}`. Estados `APPROVED`, `PENDING`, `REJECTED`, `ABANDONED`, `DECLINED`, `INTERNAL_ERROR` → `approved`, `pending`, `declined`, `declined`, `expired`, `error`. Addi reintenta cada 30 min durante 24 h hasta recibir **200 con el mismo objeto en el cuerpo**. Idempotencia `{applicationId}.{status}.{statusTimestamp}`; job `addi.callback` en la cola `pagos`, id `addi.{event_id}`.
 - **Sin consulta de estado:** la API de e-commerce no documenta un GET de estado; el callback autenticado es la confirmación y el job compara referencia, monto y moneda con `payments` antes de aprobar. `ally_slug` no lo usa esta API: queda opcional. Existe `POST /v1/online-applications/cancellations` (cancelación total de un crédito aprobado): no se implementa aún (reembolsos, pendiente).
 
-## D-032 — Sistecrédito sin documentación oficial: adaptador en modo seguro (2026-10-24, izao-pagos)
+## D-032 — (reemplazada por D-066) Sistecrédito sin documentación oficial: adaptador en modo seguro (2026-10-24, izao-pagos)
 
 - **`[VERIFICAR]` pendiente:** Sistecrédito no publica documentación técnica abierta (búsqueda del 2026-10-24: solo guías de terceros y la configuración de VTEX/Shopify, que no son fuente oficial) y el dueño no la ha entregado en `docs/integraciones/`. No se inventan endpoints, formatos de monto, estados ni autenticación del webhook.
 - **Implementado (`@izao/sistecredito`):** esquema de credenciales inicial de §12.4 (`subscription_key`, `application_key`, `application_token` secretos; `merchant_id`; `store_id` opcional; CO; sandbox y producción) con `parseSistecreditoCredentials`; `validarPedidoSistecredito` (reglas propias de §11.2: solo CO/COP, sin descuentos, ítems = subtotal, subtotal + recargo = `total_customer` > 0; monto a financiar = `total_customer`).
@@ -466,3 +466,13 @@ Pedido del dueño: una imagen por banner, no una por pantalla. **Contrato para i
 - **Guía:** con `tracking_code`, un id 9 ya no cancela el pedido; queda la alerta `cancelada_con_guia`. Cancelar sigue disponible a mano en el panel.
 - **Corrección manual (solo admin, con motivo):** `corregirEstado` en `@izao/core/order-state` (pagado/abonado, alistando, en transporte, entregado, devuelto), solo en pedidos con dinero confirmado o con guía. No mueve inventario, pagos ni MasterShop.
 - **Correo:** credencial global `correo` (Gmail con contraseña de aplicación) en Integraciones; el job `correo.aviso_pedidos` corre cada minuto y marca `aviso_correo`.
+
+## D-066 — Sistecrédito implementado contra las guías de la pasarela (2026-12-11)
+
+- **Fuente (`[VERIFICAR]` de D-032):** especificación entregada por el dueño, consolidada de las guías G-ALI-08, 09, 10, 12 y G-SCL-21. Falta probar contra el ambiente `Staging` con llaves reales.
+- **Credenciales:** `subscription_key`, `application_key`, `application_token` (se quitan `merchant_id` y `store_id`). El ambiente decide `SCOrigen`.
+- **URL de un solo uso (~15 min):** la transacción no se crea al hacer el pedido sino al pulsar «Continuar con Sistecrédito» en la página del pedido; cada intento usa `invoice` propio (`IZCO000123S1`).
+- **Webhook sin firma del proveedor:** se envía en `extraData.Authentication` un HMAC del `invoice` con el application token y se compara al recibir; además el job consulta `GetTransactionResponse` y compara `_id`, `invoice`, estado, monto y moneda.
+- **Respaldo:** el barrido consulta las transacciones abiertas (cada 2 min, 48 h) y antes de vencer un pedido. Aprobado tardío sobre `expirado` → `requiere_reembolso` (igual que Addi, D-040).
+- **Documentos:** solo CC, TI y NIT. La guía menciona `TIE`, sin equivalencia clara con `CE` o `PAS`: no se ofrece hasta confirmarlo.
+

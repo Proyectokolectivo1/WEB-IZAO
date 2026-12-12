@@ -101,7 +101,7 @@ const leerConfigSupabase = unstable_cache(
     const pct = (ajustes.financing_surcharge_pct ?? {}) as Record<string, unknown>;
     const recargo: Record<string, string> = {};
     for (const [k, v] of Object.entries(pct)) if (typeof v === 'number' || typeof v === 'string') recargo[k] = String(v);
-    // Sistecrédito y cualquier método sin integración lista salen apagados aunque el panel los tenga activos.
+    // Un método sin integración lista sale apagado aunque el panel lo tenga activo.
     const filasMetodos = soloMetodosVendibles(
       ((ok(pm, 'payment_method_settings') ?? []) as Fila[]).map((m): Fila & { method: string; is_enabled: boolean } => ({ ...m, method: String(m.method), is_enabled: m.is_enabled === true })),
     );

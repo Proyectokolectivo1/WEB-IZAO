@@ -125,7 +125,7 @@ export interface FuenteBarrido {
  * Addi no ofrece cancelar una solicitud pendiente: su único endpoint de cancelación es para créditos ya aprobados
  * (`POST /v1/online-applications/cancellations`), que es un reembolso y lo decide el admin.
  */
-export const PROVEEDORES_SOLICITUD_LOCAL = ['addi'] as const;
+export const PROVEEDORES_SOLICITUD_LOCAL = ['addi', 'sistecredito'] as const;
 
 export interface SolicitudFinanciacionAbierta {
   payment_id: string;

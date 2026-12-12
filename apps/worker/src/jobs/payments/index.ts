@@ -1,5 +1,5 @@
 /**
- * Cola `pagos` del worker (dueño: izao-pagos). Jobs: `wompi.transaccion` y `addi.callback`. El arranque
+ * Cola `pagos` del worker (dueño: izao-pagos). Jobs: `wompi.transaccion`, `addi.callback` y `sistecredito.transaccion`. El arranque
  * (`queues.ts`/`index.ts`, de izao-infra) debe:
  *   createWorker(COLA_PAGOS, crearProcesadorPagos(dependenciasPagosDesdeEnv(encolarTransportadora,
  *     (id) => cancelarJobsCod(colaCod, id), recalculadorMetricasDesdeEnv(colaSistema))), conexión)
@@ -8,17 +8,21 @@
  */
 import type { Processor } from 'bullmq';
 import { ESTADOS_ADDI, JOB_ADDI_CALLBACK, type DatosJobAddi } from '@izao/addi';
+import { JOB_SISTECREDITO, crearClienteSistecredito, type DatosJobSistecredito } from '@izao/sistecredito';
 import { COLA_PAGOS, JOB_WOMPI_TRANSACCION, crearClienteWompi, type DatosJobWompi } from '@izao/wompi';
 import { conRecalculoMetricas, type RecalcularMetricasPedido } from '../metrics/tras-transicion.js';
 import { procesarCallbackAddi, type DepsJobAddi } from './addi-callback.js';
-import { crearFuenteAddiPostgrest, crearFuentePostgrest } from './fuente-postgrest.js';
+import { crearFuenteAddiPostgrest, crearFuentePostgrest, crearFuenteSistecreditoPostgrest } from './fuente-postgrest.js';
+import { procesarTransaccionSistecredito, type DepsJobSistecredito } from './sistecredito-transaccion.js';
 import { procesarTransaccionWompi, type DepsJobWompi } from './wompi-transaccion.js';
 
 export { COLA_PAGOS, JOB_ADDI_CALLBACK, JOB_WOMPI_TRANSACCION };
 export { ErrorReintentable, procesarTransaccionWompi } from './wompi-transaccion.js';
 export { procesarCallbackAddi } from './addi-callback.js';
+export { procesarTransaccionSistecredito } from './sistecredito-transaccion.js';
+export { JOB_SISTECREDITO };
 
-export type DepsPagos = DepsJobWompi & { addi?: DepsJobAddi };
+export type DepsPagos = DepsJobWompi & { addi?: DepsJobAddi; sistecredito?: DepsJobSistecredito };
 
 function datosValidos(d: unknown): d is DatosJobWompi {
   if (typeof d !== 'object' || d === null) return false;
@@ -56,6 +60,14 @@ export function crearProcesadorPagos(deps: DepsPagos): Processor {
       console.log(`[worker] ${JOB_ADDI_CALLBACK}: ${r.accion}`);
       return r;
     }
+    if (job.name === JOB_SISTECREDITO) {
+      if (!deps.sistecredito) throw new Error(`${JOB_SISTECREDITO}: el worker no tiene dependencias de Sistecrédito`);
+      const d = job.data as Partial<DatosJobSistecredito> | null;
+      if (!texto(d?.event_id, 300) || !texto(d?.transaction_id, 64)) return { ok: false, motivo: 'datos_invalidos' };
+      const r = await procesarTransaccionSistecredito(d as DatosJobSistecredito, deps.sistecredito);
+      console.log(`[worker] ${JOB_SISTECREDITO}: ${r.accion}`);
+      return r;
+    }
     if (job.name !== JOB_WOMPI_TRANSACCION) return { ok: true, ignorado: job.name };
     if (!datosValidos(job.data)) return { ok: false, motivo: 'datos_invalidos' };
     const r = await procesarTransaccionWompi(job.data, deps);
@@ -84,5 +96,10 @@ export function dependenciasPagosDesdeEnv(
     encolarTransportadora,
     cancelarJobsCod,
     addi: { fuente: conRecalculoMetricas(crearFuenteAddiPostgrest(o), recalcularMetricas), encolarTransportadora },
+    sistecredito: {
+      fuente: conRecalculoMetricas(crearFuenteSistecreditoPostgrest(o), recalcularMetricas),
+      cliente: (c) => crearClienteSistecredito({ credenciales: c }),
+      encolarTransportadora,
+    },
   };
 }

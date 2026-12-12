@@ -156,6 +156,20 @@ export const TC = {
     continuarPago: 'Continuar con el pago',
     abrirWhatsapp: 'Abrir WhatsApp con el resumen',
     actualizando: 'Actualizando el estado…',
+    sistecredito: {
+      boton: 'Continuar con Sistecrédito',
+      cargando: 'Conectando con Sistecrédito…',
+      error: 'No pudimos abrir Sistecrédito. Inténtalo de nuevo en un momento.',
+      errores: {
+        solicitud_en_proceso: 'Ya tienes una solicitud en proceso en Sistecrédito. Espera unos 15 minutos e inténtalo de nuevo.',
+        monto_minimo: 'El valor del pedido es menor al mínimo de crédito de Sistecrédito.',
+        rechazado_entidad: 'Sistecrédito no aprobó la solicitud. Puedes intentarlo de nuevo o escribirnos.',
+        datos_cliente: 'Sistecrédito no aceptó el documento del pedido. Revisa que sea el tuyo o escríbenos.',
+        vencido: 'El tiempo para pagar este pedido venció. Haz el pedido de nuevo.',
+        pagado: 'Este pago ya quedó registrado. Actualiza la página en unos segundos.',
+        conflicto: 'Ya estamos abriendo tu pago. Espera unos segundos e inténtalo de nuevo.',
+      } as Readonly<Record<string, string>>,
+    },
     metodo: {
       wompi: 'Pago en línea con Wompi',
       addi: 'Financiación con Addi',
