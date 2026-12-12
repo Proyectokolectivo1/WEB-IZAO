@@ -285,11 +285,13 @@ export async function marcarPagadoBd(
   const pedido = await leerPedido(cliente, orderId);
   if (!pedido) return { ok: false, mensaje: 'Ese pedido ya no existe.' };
   // Regla del negocio (§24.1): solo se marca pagado a mano un pedido que espera confirmación manual.
-  if (pedido.status !== 'pendiente_manual') {
-    return { ok: false, mensaje: 'Solo se puede marcar como pagado un pedido en "Pendiente manual".' };
+  // Un expirado también (D-068): el cliente pagó por fuera después de vencerse el pedido.
+  const desde = pedido.status;
+  if (desde !== 'pendiente_manual' && desde !== 'expirado') {
+    return { ok: false, mensaje: 'Solo se puede marcar como pagado un pedido en "Pendiente manual" o "Expirado".' };
   }
   const t = transicionar({
-    from: 'pendiente_manual',
+    from: desde,
     to: 'pagado',
     actor: `admin:${actor}`,
     payload: { motivo: 'pago_manual', referencia: referencia.data },
@@ -323,7 +325,7 @@ export async function marcarPagadoBd(
     entidad: 'orders',
     entidadId: orderId,
     ip,
-    diff: { numero: pedido.number, antes: { status: 'pendiente_manual' }, despues: { status: 'pagado' }, referencia: referencia.data, envio },
+    diff: { numero: pedido.number, antes: { status: desde }, despues: { status: 'pagado' }, referencia: referencia.data, envio },
   });
   return {
     ok: true,
@@ -332,6 +334,55 @@ export async function marcarPagadoBd(
         ? 'Pedido marcado como pagado, pero no se pudo poner en cola el envío a MasterShop. Usa "Reintentar envío".'
         : 'Pedido marcado como pagado. El envío a MasterShop quedó en cola.',
   };
+}
+
+// ---------------------------------------------------------------------------
+// Recuperar un expirado como contra entrega (D-068)
+// ---------------------------------------------------------------------------
+
+/**
+ * Pasa un pedido expirado a contra entrega «por confirmar»; después se confirma como cualquier otro (D-064), que es
+ * cuando vuelve a apartar el stock. No aplica a pedidos con recargo de financiación: su total cambiaría.
+ */
+export async function recuperarContraEntregaBd(args: Ctx & { orderId: string; aplicar?: AplicarEvento }): Promise<ResultadoPedido> {
+  const { cliente, actor, ip, orderId } = args;
+  const { data, error } = await cliente
+    .from('orders')
+    .select('number, status, country_code, payment_method, total_customer, financing_surcharge_amount')
+    .eq('id', orderId)
+    .maybeSingle();
+  if (error) return { ok: false, mensaje: 'No se pudo leer el pedido.' };
+  const p = data as { number: string; status: string; country_code: string; payment_method: string; total_customer: number; financing_surcharge_amount: number } | null;
+  if (!p || p.status !== 'expirado') return { ok: false, mensaje: 'Solo se recupera un pedido expirado.' };
+  if (Number(p.financing_surcharge_amount) > 0) {
+    return { ok: false, mensaje: 'Este pedido tiene recargo de financiación. Regístralo de nuevo con «Crear pedido».' };
+  }
+  const ajustes = await cliente.from('country_settings').select('cod_enabled, cod_deposit_amount').eq('country_code', p.country_code).maybeSingle();
+  const cs = ajustes.data as { cod_enabled: boolean; cod_deposit_amount: number } | null;
+  if (ajustes.error || !cs?.cod_enabled) return { ok: false, mensaje: 'Contra entrega no está disponible en ese país.' };
+  const t = transicionar({ from: 'expirado', to: 'esperando_abono', actor: `admin:${actor}`, payload: { motivo: 'recuperado_contra_entrega' } });
+  if (!t.ok) return { ok: false, mensaje: t.error.message };
+
+  const total = Number(p.total_customer);
+  const abono = Math.min(Number(cs.cod_deposit_amount), total);
+  const cambio = await cliente
+    .from('orders')
+    .update({ payment_method: 'cod', cod_deposit_amount: abono, cod_collect_amount: total - abono })
+    .eq('id', orderId)
+    .eq('status', 'expirado');
+  if (cambio.error) return { ok: false, mensaje: 'No se pudo cambiar la forma de pago. No se cambió nada.' };
+  const r = await (args.aplicar ?? aplicarEventoPedidoDb)(orderId, t.event, {});
+  if (!r.ok) return { ok: false, mensaje: mensajeTransicion(r) };
+  await recalcularMetricas(args, orderId);
+  await auditarCambio({
+    actor,
+    accion: 'pedido.recuperado_contra_entrega',
+    entidad: 'orders',
+    entidadId: orderId,
+    ip,
+    diff: { numero: p.number, antes: { status: 'expirado', payment_method: p.payment_method }, despues: { status: 'esperando_abono', payment_method: 'cod' } },
+  });
+  return { ok: true, mensaje: 'Pedido recuperado como contra entrega. Confírmalo para despacharlo.' };
 }
 
 // ---------------------------------------------------------------------------

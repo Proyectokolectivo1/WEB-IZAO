@@ -16,8 +16,11 @@ export function opcionesEstado(
       { valor: 'confirmar_sin_abono', etiqueta: 'Confirmado sin abono (despachar)', campo: null, aviso: 'Se cobra todo al entregar. Se envía a MasterShop.' },
     );
   }
-  if (permisos.marcarPagado && status === 'pendiente_manual') {
-    salida.push({ valor: 'marcar_pagado', etiqueta: 'Pagado', campo: 'Referencia del pago', aviso: 'Se envía a MasterShop.' });
+  if (permisos.marcarPagado && (status === 'pendiente_manual' || status === 'expirado')) {
+    salida.push({ valor: 'marcar_pagado', etiqueta: 'Pagado (despachar)', campo: 'Referencia del pago', aviso: 'Úsalo solo si ya recibiste el dinero. Se envía a MasterShop.' });
+  }
+  if (permisos.corregir && status === 'expirado') {
+    salida.push({ valor: 'recuperar_contra_entrega', etiqueta: 'Contra entrega (recuperar)', campo: null, aviso: 'Vuelve a «Por confirmar» para que lo confirmes y lo despaches.' });
   }
   if (permisos.corregir) {
     for (const valor of destinosCorreccion({ status, contraEntrega: payment_method === 'cod', confirmado })) {

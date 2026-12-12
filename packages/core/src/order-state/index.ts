@@ -51,7 +51,8 @@ export const ORDER_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatu
   Object.freeze({
     pendiente_pago: ['pagado', 'pago_rechazado', 'expirado'],
     pago_rechazado: ['pendiente_pago', 'expirado'],
-    expirado: ['pagado', 'requiere_reembolso'],
+    // D-068: un expirado se puede recuperar como contra entrega o cerrar como cancelado desde el panel.
+    expirado: ['pagado', 'requiere_reembolso', 'esperando_abono', 'cancelado'],
     esperando_abono: ['abono_pagado', 'abandonado', 'cancelado'],
     abandonado: ['abono_pagado', 'requiere_reembolso'],
     pendiente_manual: ['pagado', 'cancelado', 'expirado'],

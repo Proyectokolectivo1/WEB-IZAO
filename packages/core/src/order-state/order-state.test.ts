@@ -24,7 +24,7 @@ import {
 const ESPERADA: Record<OrderStatus, OrderStatus[]> = {
   pendiente_pago: ['pagado', 'pago_rechazado', 'expirado'],
   pago_rechazado: ['pendiente_pago', 'expirado'],
-  expirado: ['pagado', 'requiere_reembolso'],
+  expirado: ['pagado', 'requiere_reembolso', 'esperando_abono', 'cancelado'],
   esperando_abono: ['abono_pagado', 'abandonado', 'cancelado'],
   abandonado: ['abono_pagado', 'requiere_reembolso'],
   pendiente_manual: ['pagado', 'cancelado', 'expirado'],
@@ -104,7 +104,8 @@ describe('order-state: tabla completa de transiciones (17 × 17)', () => {
   it('D-059: pago completo aprobado tras expirar → pagado si se re-reserva el stock, si no requiere_reembolso', () => {
     expect(puedeTransicionar('expirado', 'pagado')).toBe(true);
     expect(puedeTransicionar('expirado', 'requiere_reembolso')).toBe(true);
-    expect(siguientesEstados('expirado')).toEqual(['pagado', 'requiere_reembolso']);
+    // D-068: además, recuperación como contra entrega o cierre desde el panel.
+    expect(siguientesEstados('expirado')).toEqual(['pagado', 'requiere_reembolso', 'esperando_abono', 'cancelado']);
     expect(puedeTransicionar('expirado', 'pendiente_pago')).toBe(false);
     expect(puedeTransicionar('expirado', 'abono_pagado')).toBe(false);
   });
@@ -307,7 +308,7 @@ describe('order-state: D-061 cancelar desde error_transportadora', () => {
   it('invariante: solo se cancela antes de que el paquete esté en tránsito', () => {
     const cancelables = ORDER_STATUSES.filter((s) => puedeTransicionar(s, 'cancelado')).sort();
     expect(cancelables).toEqual(
-      ['en_preparacion', 'enviado_transportadora', 'error_transportadora', 'esperando_abono', 'pendiente_manual', 'requiere_reembolso'].sort(),
+      ['en_preparacion', 'enviado_transportadora', 'error_transportadora', 'esperando_abono', 'expirado', 'pendiente_manual', 'requiere_reembolso'].sort(),
     );
     for (const s of ['en_transito', 'entregado', 'devuelto', 'reclamacion'] as const) {
       expect(puedeTransicionar(s, 'cancelado')).toBe(false);
@@ -330,8 +331,8 @@ describe('order-state: findTransitionPath (sincronización que se salta estados)
     ]);
   });
 
-  it('expirado → cancelado pasa por requiere_reembolso', () => {
-    expect(findTransitionPath('expirado', 'cancelado')).toEqual(['requiere_reembolso', 'cancelado']);
+  it('D-068: expirado → cancelado es directo', () => {
+    expect(findTransitionPath('expirado', 'cancelado')).toEqual(['cancelado']);
   });
 
   it('decisión del dueño: en_preparacion → cancelado (MasterShop 9 desde 3–4)', () => {
