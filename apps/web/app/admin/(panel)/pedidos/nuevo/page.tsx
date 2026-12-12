@@ -1,3 +1,4 @@
+import '../../../pedidos.css';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatMoney, money } from '@izao/core/money';
@@ -16,8 +17,11 @@ async function productosDe(pais: 'CO' | 'EC'): Promise<ProductoVenta[]> {
   const ids = (data ?? []).map((f) => f.variant_id);
   const salida: ProductoVenta[] = [];
   const moneda = pais === 'CO' ? 'COP' : 'USD';
-  for (let i = 0; i < ids.length; i += 100) {
-    for (const v of (await fuenteSupabase.variantes(pais, ids.slice(i, i + 100))).values()) {
+  // Las tandas se piden a la vez: en serie, abrir la pantalla tardaba varios segundos.
+  const tandas = [];
+  for (let i = 0; i < ids.length; i += 100) tandas.push(fuenteSupabase.variantes(pais, ids.slice(i, i + 100)));
+  for (const tanda of await Promise.all(tandas)) {
+    for (const v of tanda.values()) {
       if (!v.vendible || v.precio === null || v.disponible < 1) continue;
       salida.push({
         id: v.variant_id,
@@ -38,15 +42,22 @@ export default async function PaginaNuevoPedido({ searchParams }: { searchParams
 
   return (
     <>
-      <p>
-        <Link href="/admin/pedidos">← Volver a pedidos</Link>
-      </p>
-      <h1>Crear pedido</h1>
-      <p className="adm-suave">
-        País:{' '}
-        {pais === 'CO' ? <strong>Colombia</strong> : <Link href="/admin/pedidos/nuevo?pais=CO">Colombia</Link>} ·{' '}
-        {pais === 'EC' ? <strong>Ecuador</strong> : <Link href="/admin/pedidos/nuevo?pais=EC">Ecuador</Link>}
-      </p>
+      <Link href="/admin/pedidos" className="nvo-volver">
+        ← Volver a pedidos
+      </Link>
+      <div className="ped-cabecera">
+        <div>
+          <h1>Crear pedido</h1>
+          <p className="adm-suave adm-chico">Venta por WhatsApp, redes u otro canal.</p>
+        </div>
+        <nav className="nvo-pais" aria-label="País">
+          {(['CO', 'EC'] as const).map((p) => (
+            <Link key={p} href={`/admin/pedidos/nuevo?pais=${p}`} aria-current={pais === p ? 'page' : undefined}>
+              {p === 'CO' ? 'Colombia' : 'Ecuador'}
+            </Link>
+          ))}
+        </nav>
+      </div>
       <FormularioVenta
         key={pais}
         pais={pais}
