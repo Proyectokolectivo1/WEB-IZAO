@@ -33,6 +33,8 @@ interface Estado {
 
 const CLAVE_VISITANTE = 'izao:iza:visitante';
 const claveSesion = (pais: string) => `izao:iza:sesion:${pais}`;
+/** Cuánto se espera a que Cloudflare entregue el token del primer mensaje (incluye marcar la casilla si la pide). */
+const ESPERA_VERIFICACION_MS = 30_000;
 
 function leerAlmacen(tipo: 'local' | 'session', clave: string): string | null {
   try {
@@ -79,7 +81,8 @@ export default function PanelIza({ pais, abierto, onCerrar, producto }: Props) {
   const contador = useRef(0);
   const fin = useRef<HTMLDivElement>(null);
   const entrada = useRef<HTMLTextAreaElement>(null);
-  const { contenedor, token, reiniciar } = useTurnstile(estado?.estado === 'activo' ? estado.turnstileKey : null, abierto);
+  const [verificando, setVerificando] = useState(false);
+  const { contenedor, token, reiniciar, esperarToken } = useTurnstile(estado?.estado === 'activo' ? estado.turnstileKey : null, abierto);
 
   // Estado, bienvenida y clave pública de Turnstile al montarse (la primera vez que se abre).
   useEffect(() => {
@@ -136,8 +139,21 @@ export default function PanelIza({ pais, abierto, onCerrar, producto }: Props) {
       const parchar = (f: (m: Mensaje) => Mensaje) => setMensajes((ms) => ms.map((m) => (m.id === idRespuesta ? f(m) : m)));
       const quitarRespuestaVacia = () => setMensajes((ms) => ms.filter((m) => !(m.id === idRespuesta && !m.texto && m.tarjetas.length === 0)));
 
-      try {
-        const r = await fetch('/api/chat', {
+      // El primer mensaje abre la sesión y necesita el token de Turnstile. Se espera a que Cloudflare lo entregue (puede
+      // pedir marcar la casilla) en vez de enviarlo vacío: antes el mensaje salía sin token y el servidor lo rechazaba.
+      const conVerificacion = !sesion.current && Boolean(estado.turnstileKey);
+      const obtenerToken = async (): Promise<string | null> => {
+        if (!conVerificacion) return null;
+        if (token.current) return token.current;
+        setVerificando(true);
+        try {
+          return await esperarToken(ESPERA_VERIFICACION_MS);
+        } finally {
+          setVerificando(false);
+        }
+      };
+      const pedir = (tk: string | null) =>
+        fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -147,9 +163,30 @@ export default function PanelIza({ pais, abierto, onCerrar, producto }: Props) {
             message: mensaje,
             page: producto ? { producto } : null,
             cart: lineas.slice(0, 10).map((l) => ({ slug: l.slug, cantidad: l.cantidad })),
-            turnstile: sesion.current ? null : token.current,
+            turnstile: tk,
           }),
         });
+
+      try {
+        const tk = await obtenerToken();
+        if (conVerificacion && !tk) {
+          quitarRespuestaVacia();
+          setAviso(TI.estados.bot);
+          return;
+        }
+        let r = await pedir(tk);
+        // Token vencido o ya usado: se pide uno nuevo y se reintenta una sola vez.
+        if (r.status === 403 && conVerificacion) {
+          const otro = await r
+            .clone()
+            .json()
+            .catch(() => ({}));
+          if ((otro as { estado?: string }).estado === 'bot') {
+            reiniciar();
+            const nuevo = await obtenerToken();
+            if (nuevo) r = await pedir(nuevo);
+          }
+        }
         if (!r.ok || !r.headers.get('content-type')?.includes('text/event-stream')) {
           quitarRespuestaVacia();
           const d = (await r.json().catch(() => ({}))) as { estado?: string };
@@ -208,7 +245,7 @@ export default function PanelIza({ pais, abierto, onCerrar, producto }: Props) {
         requestAnimationFrame(() => entrada.current?.focus());
       }
     },
-    [bloqueado, enviando, estado, lineas, pais, producto, reiniciar, token],
+    [bloqueado, enviando, estado, esperarToken, lineas, pais, producto, reiniciar, token],
   );
 
   const sugerencias = producto ? [TI.preguntaProducto, ...TI.sugerencias] : TI.sugerencias;
@@ -224,6 +261,11 @@ export default function PanelIza({ pais, abierto, onCerrar, producto }: Props) {
       testId="panel-iza"
       pie={
         <div className="flex flex-col gap-3">
+          {verificando ? (
+            <p role="status" className="text-[0.9375rem] text-ink/70">
+              {TI.verificando}
+            </p>
+          ) : null}
           {aviso ? (
             <p role="alert" className="text-[0.9375rem] text-danger">
               {aviso}

@@ -71,7 +71,7 @@ async function abrir(page: Page) {
 }
 
 async function escribir(page: Page, mensaje: string) {
-  const caja = page.getByRole('textbox', { name: 'Escribe tu mensaje' });
+  const caja = page.getByRole('textbox', { name: 'Escriba su mensaje' });
   await caja.fill(mensaje);
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
 }
@@ -207,7 +207,7 @@ test.describe('F8 widget de Iza (§20.1)', () => {
     await abrir(page);
     await expect(page.getByRole('dialog', { name: /Iza/ })).toBeVisible();
     await expect(page.getByRole('log')).toHaveAttribute('aria-live', 'polite');
-    await expect(page.getByRole('textbox', { name: 'Escribe tu mensaje' })).toBeFocused();
+    await expect(page.getByRole('textbox', { name: 'Escriba su mensaje' })).toBeFocused();
   });
 
   test('§20.2 humo: sin credencial de OpenRouter el servidor responde con su modo mock, también en streaming y con tarjetas de productos del país', async ({ page }) => {

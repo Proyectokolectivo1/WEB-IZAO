@@ -147,7 +147,7 @@ describe('OpenRouter: error HTTP', () => {
 
 describe('textos del fallo', () => {
   it('Iza descansa y no afirma nada de originalidad ni marcas', () => {
-    expect(TI.estados.proveedor).toContain('descansando');
+    expect(TI.estados.proveedor).toContain('no está disponible');
     expect(TI.estados.proveedor).toContain('WhatsApp');
     expect(TI.estados.proveedorSinAsesor).not.toContain('WhatsApp');
   });
