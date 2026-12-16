@@ -103,8 +103,12 @@ export type DetallePedido = {
     alerts: unknown;
     created_at: string;
     paid_at: string | null;
+    /** Versión leída: la edición (D-070) la compara para no pisar un cambio simultáneo. */
+    updated_at: string;
+    shipping_region_id: string | null;
+    shipping_city_id: string | null;
   };
-  items: { id: string; product_id: string | null; imagen: string | null; imagen_grande: string | null; sku: string | null; name_snapshot: string; variant_label: string | null; quantity: number; unit_price: number; line_discount: number }[];
+  items: { id: string; product_id: string | null; variant_id: string | null; imagen: string | null; imagen_grande: string | null; sku: string | null; name_snapshot: string; variant_label: string | null; quantity: number; unit_price: number; line_discount: number }[];
   pagos: { id: string; provider: string; purpose: string; amount: number; status: string; provider_reference: string | null; created_at: string }[];
   mensajes: {
     id: string;
@@ -128,6 +132,8 @@ export type DetallePedido = {
     motivo_alerta: string | null;
   }[];
   envio: {
+    /** Ya existe el pedido en MasterShop (`provider_order_id`): no se edita aquí (D-070). */
+    en_mastershop: boolean;
     id: string;
     carrier_name: string | null;
     tracking_code: string | null;
@@ -164,6 +170,7 @@ function envioPublico(f: Record<string, unknown> | undefined): DetallePedido['en
   const etiqueta_lista = typeof f.label_local_path === 'string' && f.label_local_path !== '';
   return {
     id: String(f.id),
+    en_mastershop: f.provider_order_id !== null && f.provider_order_id !== undefined,
     carrier_name: texto(f.carrier_name),
     tracking_code: texto(f.tracking_code),
     tracking_url: texto(f.tracking_url),
@@ -179,7 +186,7 @@ export async function obtenerDetallePedido(cliente: Cliente, id: string): Promis
   const { data: pedido, error } = await cliente
     .from('orders')
     .select(
-      'id, number, country_code, currency_code, status, payment_method, contact_first_name, contact_last_name, contact_phone_e164, contact_email, shipping_city_name, shipping_region_name, shipping_address1, shipping_address2, shipping_district, shipping_zip, shipping_notes, document_type, document_number, shipping_cost_real, subtotal, discount_amount, financing_surcharge_amount, total_customer, cod_deposit_amount, cod_collect_amount, wa_follow_up, wa_follow_up_at, alerts, created_at, paid_at',
+      'id, number, country_code, currency_code, status, payment_method, contact_first_name, contact_last_name, contact_phone_e164, contact_email, shipping_city_name, shipping_region_name, shipping_region_id, shipping_city_id, shipping_address1, shipping_address2, shipping_district, shipping_zip, shipping_notes, document_type, document_number, shipping_cost_real, subtotal, discount_amount, financing_surcharge_amount, total_customer, cod_deposit_amount, cod_collect_amount, wa_follow_up, wa_follow_up_at, alerts, created_at, paid_at, updated_at',
     )
     .eq('id', id)
     .maybeSingle();
@@ -189,7 +196,7 @@ export async function obtenerDetallePedido(cliente: Cliente, id: string): Promis
   const [items, pagos, mensajes, eventos, envios, impresiones] = await Promise.all([
     cliente
       .from('order_items')
-      .select('id, product_id, sku, name_snapshot, variant_label, quantity, unit_price, line_discount')
+      .select('id, product_id, variant_id, sku, name_snapshot, variant_label, quantity, unit_price, line_discount')
       .eq('order_id', id)
       .order('created_at', { ascending: true }),
     cliente
@@ -209,7 +216,7 @@ export async function obtenerDetallePedido(cliente: Cliente, id: string): Promis
       .order('created_at', { ascending: true }),
     cliente
       .from('shipments')
-      .select('id, carrier_name, tracking_code, tracking_url, provider_status_name, has_novelty, label_local_path, label_url')
+      .select('id, provider_order_id, carrier_name, tracking_code, tracking_url, provider_status_name, has_novelty, label_local_path, label_url')
       .eq('order_id', id)
       .limit(1),
     cliente

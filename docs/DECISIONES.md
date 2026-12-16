@@ -496,3 +496,12 @@ Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes q
 - **Precio:** con el abono apagado `calcularPrecios` usa abono 0 y recaudo = total, sin exigir monto de abono (`COD_NOT_CONFIGURED` solo aplica con abono). El recaudo mínimo sigue vigente.
 - **Confirmación:** el pedido se crea igual en `esperando_abono`; `cod.iniciar` lee el interruptor y, apagado, llama a `confirmar_abono_manual` con abono 0 (actor `system:sin_abono`) y encola `carrier.create`. Sin WhatsApp ni asesor. Si la RPC no confirma (p. ej. sin stock) deja la alerta `sin_abono_no_confirmado` y sigue el camino del asesor; si no se puede encolar la transportadora queda `transportadora_no_encolada` y el botón «Reintentar envío».
 - **Tienda:** sin abono no se muestran líneas de abono; la página del pedido lo muestra como confirmado mientras el worker termina. Iza informa «sin abono, se paga todo al recibir».
+
+## D-070 · Editar un pedido antes de MasterShop (2026-12-16)
+
+- **Requisito del dueño:** corregir la dirección cuando MasterShop la rechaza y reenviar con confirmación; agregar o quitar productos de un pedido contra entrega y enviarlo con el valor recalculado.
+- **Cuándo:** solo en `esperando_abono`, `pendiente_manual` o `error_transportadora` y sin `shipments.provider_order_id` (si ya existe en MasterShop, se cancela primero). Productos: solo contra entrega y solo en `esperando_abono` o `error_transportadora`.
+- **Permisos:** `pedidos.editar_direccion` (operador y administrador); `pedidos.editar_productos` (solo administrador, porque mueve dinero y stock). Motivo obligatorio; queda en `order_events` (`pedido_editado`) y en `audit_log`.
+- **Dinero (regla 2):** el servidor recalcula con `calcularPrecios` usando los precios vigentes y el mismo código de descuento, evaluado a la fecha del pedido y sin contar su propio uso. Si el código ya no aplica, no se edita. El abono registrado no cambia; lo nuevo va al recaudo, que debe quedar mayor que cero y por encima del mínimo del país.
+- **Base:** `editar_pedido_panel(p jsonb)` hace todo en una transacción: control optimista por `updated_at`, devuelve la reserva o el stock anterior, valida existencias, reserva o descuenta lo nuevo, revalida la aritmética de los totales y ajusta `discount_redemptions.amount`.
+- **Reenvío:** «Reintentar envío a MasterShop» pide confirmación mostrando total y recaudo antes de enviar.

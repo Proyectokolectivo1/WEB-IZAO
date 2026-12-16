@@ -21,6 +21,8 @@ export function AccionSimple({
   deshabilitada = false,
   motivo,
   secundaria = true,
+  confirmacion,
+  etiquetaConfirmar = 'Sí, continuar',
 }: {
   etiqueta: string;
   accion: () => Promise<Respuesta>;
@@ -28,21 +30,45 @@ export function AccionSimple({
   /** Por qué está deshabilitada (se muestra como ayuda). */
   motivo?: string | null;
   secundaria?: boolean;
+  /** Si se da, el primer clic muestra este texto y pide confirmar antes de ejecutar. */
+  confirmacion?: string;
+  etiquetaConfirmar?: string;
 }) {
   const [aviso, setAviso] = useState<Aviso>(null);
+  const [pidiendo, setPidiendo] = useState(false);
   const [pendiente, iniciar] = useTransition();
+  const ejecutar = () =>
+    iniciar(async () => {
+      const r = await accion();
+      setPidiendo(false);
+      setAviso({ ok: r.ok, texto: r.mensaje });
+    });
+  if (pidiendo && confirmacion) {
+    return (
+      <div className="adm-aviso" role="alertdialog" aria-label={etiqueta}>
+        <p>{confirmacion}</p>
+        <div className="adm-acciones">
+          <button type="button" className="adm-boton" disabled={pendiente} onClick={ejecutar}>
+            {pendiente ? 'Procesando…' : etiquetaConfirmar}
+          </button>
+          <button type="button" className="adm-boton adm-boton-secundario" disabled={pendiente} onClick={() => setPidiendo(false)}>
+            Volver
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div>
       <button
         type="button"
         className={`adm-boton ${secundaria ? 'adm-boton-secundario' : ''}`.trim()}
         disabled={deshabilitada || pendiente}
-        onClick={() =>
-          iniciar(async () => {
-            const r = await accion();
-            setAviso({ ok: r.ok, texto: r.mensaje });
-          })
-        }
+        onClick={() => {
+          setAviso(null);
+          if (confirmacion) setPidiendo(true);
+          else ejecutar();
+        }}
       >
         {pendiente ? 'Procesando…' : etiqueta}
       </button>

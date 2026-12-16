@@ -156,6 +156,10 @@ export const ACCIONES = {
   'pedidos.reintentar_envio': TODOS,
   'pedidos.reimprimir': TODOS,
   'pedidos.nota': TODOS,
+  /** D-070: corregir dirección y contacto antes de que el pedido llegue a la transportadora. */
+  'pedidos.editar_direccion': TODOS,
+  /** D-070: agregar, quitar o cambiar productos de un pedido contra entrega (mueve dinero y stock). */
+  'pedidos.editar_productos': SOLO_ADMIN,
   'pedidos.cancelar': SOLO_ADMIN,
   'pedidos.marcar_pagado': SOLO_ADMIN,
   'pedidos.cambiar_estado': SOLO_ADMIN,
