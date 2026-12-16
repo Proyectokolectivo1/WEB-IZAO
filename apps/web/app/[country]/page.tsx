@@ -1,3 +1,4 @@
+import { paisesVisibles } from '@/lib/store/visibilidad';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { HomeSecciones } from '@/components/store/home/HomeSecciones';
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     // Título propio del inicio: la marca y qué ofrece, sin repetir el nombre de la tienda de la plantilla.
     title: { absolute: [ajustes.nombreTienda, seo.inicioTitulo].filter(Boolean).join(' · ') },
     description: seo.inicioDescripcion,
-    alternates: alternos(country, '/'),
+    alternates: alternos(country, '/', await paisesVisibles()),
   };
 }
 

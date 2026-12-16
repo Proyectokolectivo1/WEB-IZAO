@@ -38,6 +38,26 @@ export function FormularioAjustesPais({
       ) : null}
 
       <fieldset className="adm-fieldset">
+        <legend>Tienda</legend>
+        {pais === 'CO' ? (
+          <p className="adm-suave">Colombia es el país por defecto: su tienda siempre está visible.</p>
+        ) : (
+          <CampoSelect
+            id="storefront_visible"
+            name="storefront_visible"
+            etiqueta="Visible en la tienda"
+            defaultValue={inicial.storefront_visible ? 'si' : 'no'}
+            ayuda="Oculta, el país desaparece del selector de país, del pie, del sitemap y de los buscadores, y quien entre a su dirección va a Colombia. El panel sigue funcionando igual."
+            error={errores.storefront_visible}
+            opciones={[
+              { valor: 'si', etiqueta: 'Sí, se muestra a los clientes' },
+              { valor: 'no', etiqueta: 'No, oculta' },
+            ]}
+          />
+        )}
+      </fieldset>
+
+      <fieldset className="adm-fieldset">
         <legend>Contra entrega</legend>
         <label className="adm-check">
           <input type="checkbox" name="cod_enabled" defaultChecked={inicial.cod_enabled} />

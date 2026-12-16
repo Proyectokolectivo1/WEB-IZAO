@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Icono, IzaoImage } from '@izao/ui';
 import { T } from '@/lib/store/textos';
 import { EnlaceCookies } from '../cookies/EnlaceCookies';
+import { PAISES } from '@/lib/store/pais';
 import { SelectorPais } from './SelectorPais';
 import type { AjustesTienda, CodigoPais, EspacioContenido, PaginaListada } from '@/lib/store/types';
 
@@ -10,12 +11,14 @@ interface Props {
   ajustes: AjustesTienda;
   paginas: PaginaListada[];
   espacios: EspacioContenido[];
+  /** D-074: países visibles; con uno solo no se muestra «Cambiar país». */
+  paises?: readonly CodigoPais[];
 }
 
 /** Valores con marcadores sin resolver ([COMPLETAR], [NIT]…) nunca se muestran al público. */
 const util = (v: string | undefined): string | null => (v && !/\[[^\]]*\]/.test(v) && v.trim() ? v.trim() : null);
 
-export function Footer({ pais, ajustes, paginas, espacios }: Props) {
+export function Footer({ pais, ajustes, paginas, espacios, paises = PAISES }: Props) {
   const medios = espacios.find((e) => e.key === 'medios_de_pago');
   const wa = ajustes.whatsappAsesor?.replace(/\D/g, '') ?? '';
   const correo = util(ajustes.legal['correo']);
@@ -74,10 +77,14 @@ export function Footer({ pais, ajustes, paginas, espacios }: Props) {
         </nav>
 
         <div className="md:col-span-3">
-          <p className="etiqueta pb-3 text-bg/80" id="selector-pais">
-            {T.footer.cambiarPais}
-          </p>
-          <SelectorPais pais={pais} id="selector-pais" />
+          {paises.length > 1 ? (
+            <>
+              <p className="etiqueta pb-3 text-bg/80" id="selector-pais">
+                {T.footer.cambiarPais}
+              </p>
+              <SelectorPais pais={pais} id="selector-pais" paises={paises} />
+            </>
+          ) : null}
           {redes.length > 0 ? (
             <ul className="flex flex-wrap gap-x-4 pt-6">
               {redes.map(([nombre, url]) => (

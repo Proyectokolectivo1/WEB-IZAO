@@ -9,14 +9,14 @@ import type { CodigoPais } from '@/lib/store/types';
  * Selector de país (§5.1). Cada opción pasa por `/{país}/cambiar-pais`, que guarda la cookie `country`
  * y conserva la ruta si el producto se vende en el otro país; si no, lleva al inicio de ese país.
  */
-export function SelectorPais({ pais, id }: { pais: CodigoPais; id: string }) {
+export function SelectorPais({ pais, id, paises = PAISES }: { pais: CodigoPais; id: string; paises?: readonly CodigoPais[] }) {
   const ruta = usePathname();
   const sinPais = ruta.replace(/^\/(co|ec)/, '') || '/';
   const destino = sinPais;
 
   return (
     <ul aria-labelledby={id} className="space-y-1">
-      {PAISES.map((p) => (
+      {paises.map((p) => (
         <li key={p}>
           <a
             href={`/${pais}/cambiar-pais?a=${p}&ruta=${encodeURIComponent(destino)}`}

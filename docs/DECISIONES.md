@@ -524,3 +524,10 @@ Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes q
 
 - **Requisito del dueño:** la línea «Abono (lo acuerdas con tu asesor)» solo se muestra si hay un valor de abono configurado; el flujo con asesor por WhatsApp sigue igual aunque no se cobre abono.
 - **Cambio:** el motor de precios ya no marca la contra entrega como `COD_NOT_CONFIGURED` cuando el abono está encendido y vale 0: el pedido se crea con abono 0 y recaudo igual al total. Checkout, resumen y página del pedido ya ocultan la fila con abono 0; la página del pedido conserva el texto del asesor (no el de D-069) e Iza deja de mencionar un abono de referencia.
+
+## D-074 · Interruptor de visibilidad de la tienda por país (2026-12-16)
+
+- **Requisito del dueño:** poder ocultar Ecuador de todo lo que ve el cliente hasta que esté listo, con un interruptor en el panel.
+- **Dato:** `country_settings.storefront_visible` (por defecto `true`; la base impide ocultar Colombia). Se edita en Pagos y países › Tienda › «Visible en la tienda». Ecuador queda oculto desde hoy.
+- **Efecto con el país oculto:** sale del selector de sede, del botón de país del encabezado y del menú móvil, de «Cambiar país» del pie, de los `hreflang`, de `sitemap.xml` y `robots.txt` (su sitemap da 404); `/` y `/cambiar-pais` no llevan a él; cualquier ruta `/ec/...` redirige a `/co`; `POST /api/checkout` responde `UNAVAILABLE` para ese país. Con un solo país visible no se muestra la ventana de sede.
+- **Lo que no cambia:** el panel (productos, precios, ajustes y pedidos de Ecuador) sigue funcionando para preparar el lanzamiento. Lectura con caché de 60 s; si falla, se muestran todos los países.

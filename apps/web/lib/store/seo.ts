@@ -7,12 +7,12 @@ import type { CodigoPais } from './types';
 export const SITIO = process.env.SITE_URL ?? 'https://izaoperfumeria.com';
 
 /** `canonical` y `hreflang` de una ruta que existe igual en ambos países (inicio, listados, buscador). */
-export function alternos(pais: CodigoPais, ruta: string) {
+export function alternos(pais: CodigoPais, ruta: string, visibles: readonly CodigoPais[] = PAISES) {
   const r = ruta === '/' ? '' : ruta;
   return {
     canonical: `/${pais}${r}`,
     languages: {
-      ...Object.fromEntries(PAISES.map((p) => [hreflangDe(p), `/${p}${r}`])),
+      ...Object.fromEntries(visibles.map((p) => [hreflangDe(p), `/${p}${r}`])),
       'x-default': `/co${r}`,
     },
   };
@@ -41,7 +41,7 @@ export function metaListado(
   titulo: string,
   params: Record<string, string | string[] | undefined>,
   /** `idiomas: false` en rutas con slug propio del país (puede no existir en el otro). */
-  opciones: { descripcion?: string | null; noIndexar?: boolean; idiomas?: boolean } = {},
+  opciones: { descripcion?: string | null; noIndexar?: boolean; idiomas?: boolean; visibles?: readonly CodigoPais[] } = {},
 ): Metadata {
   const estado = parsearEstado(params);
   const conFiltros = Object.keys(estado.filtros).length > 0 || estado.q.length > 0 || Object.keys(params).some((k) => k === 'orden');
@@ -51,7 +51,7 @@ export function metaListado(
     description: opciones.descripcion ?? undefined,
     alternates: {
       canonical: ruta,
-      ...(opciones.idiomas === false ? {} : { languages: Object.fromEntries(PAISES.map((p) => [hreflangDe(p), base.replace(`/${pais}`, `/${p}`)])) }),
+      ...(opciones.idiomas === false ? {} : { languages: Object.fromEntries((opciones.visibles ?? PAISES).map((p) => [hreflangDe(p), base.replace(`/${pais}`, `/${p}`)])) }),
     },
     robots: conFiltros || opciones.noIndexar ? { index: false, follow: true } : undefined,
   };
