@@ -6,6 +6,9 @@ WORKDIR /repo
 
 FROM base AS build
 ENV NEXT_TELEMETRY_DISABLED=1 CI=true
+# next/font descarga las fuentes de Google al compilar. Con la red del build, el intento por familia de IP
+# de Node 22 (250 ms por defecto) se queda corto y falla con ETIMEDOUT: se prefiere IPv4 y se da más margen.
+ENV NODE_OPTIONS="--dns-result-order=ipv4first --network-family-autoselection-attempt-timeout=2000"
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
