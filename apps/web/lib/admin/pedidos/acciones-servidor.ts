@@ -571,3 +571,32 @@ export async function reimprimirEtiquetaBd(args: Ctx & { orderId: string }): Pro
   await auditarCambio({ actor, accion: 'pedido.etiqueta_reimpresa', entidad: 'orders', entidadId: orderId, ip, diff: { numero: pedido.number, shipment_id: envio.id } });
   return { ok: true, mensaje: 'Etiqueta en la cola de impresión. El agente la imprimirá en unos segundos.' };
 }
+
+// ---------------------------------------------------------------------------
+// Despacho interno (D-072)
+// ---------------------------------------------------------------------------
+
+/** El equipo propio entregó el pedido: `despacho_interno → entregado`. En contra entrega, el recaudo ya se cobró. */
+export async function marcarEntregadoInternoBd(
+  args: Ctx & { orderId: string; aplicar?: typeof aplicarEventoPedidoDb },
+): Promise<ResultadoPedido> {
+  const { cliente, actor, ip, orderId } = args;
+  const pedido = await leerPedido(cliente, orderId);
+  if (!pedido) return { ok: false, mensaje: 'Ese pedido ya no existe.' };
+  if (pedido.status !== 'despacho_interno') return { ok: false, mensaje: 'Solo se marca entregado un pedido de despacho interno.' };
+  const t = transicionar({ from: 'despacho_interno', to: 'entregado', actor: `admin:${actor}`, payload: { motivo: 'entregado_despacho_interno' } });
+  if (!t.ok) return { ok: false, mensaje: t.error.message };
+  const ahora = (args.ahora ?? (() => new Date()))();
+  const r = await (args.aplicar ?? aplicarEventoPedidoDb)(orderId, t.event, { delivered_at: ahora.toISOString() });
+  if (!r.ok) return { ok: false, mensaje: mensajeTransicion(r) };
+  await recalcularMetricas(args, orderId);
+  await auditarCambio({
+    actor,
+    accion: 'pedido.entregado_interno',
+    entidad: 'orders',
+    entidadId: orderId,
+    ip,
+    diff: { numero: pedido.number, antes: { status: 'despacho_interno' }, despues: { status: 'entregado' } },
+  });
+  return { ok: true, mensaje: 'Pedido marcado como entregado.' };
+}

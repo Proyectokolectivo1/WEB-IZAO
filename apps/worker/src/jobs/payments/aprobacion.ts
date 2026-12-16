@@ -57,6 +57,7 @@ export interface DepsAprobacion {
 
 /** Estados posteriores al pago: el pedido ya avanzó y no hay nada que hacer. */
 export const DESPUES_DEL_PAGO: ReadonlySet<OrderStatus> = new Set<OrderStatus>([
+  'despacho_interno',
   'enviado_transportadora',
   'error_transportadora',
   'en_preparacion',

@@ -219,6 +219,22 @@ describe('carrier.create contra el mock de MasterShop', () => {
     expect(fuente.estado(ID)).toBe('abono_pagado');
   });
 
+  it('D-072: ciudad de despacho interno → despacho_interno sin llamar a MasterShop', async () => {
+    const { mock, fuente, deps } = setup();
+    const CIUDAD = '0b0b0b0b-0000-4000-8000-000000000001';
+    fuente.agregar(makeOrder({ shipping_city_id: CIUDAD, shipping_city_name: 'Medellín' }));
+    fuente.ajustesPais = { proveedor: 'mastershop', autoConfirmar: true, modo: 'prorate', ciudadesInternas: [CIUDAD] };
+    expect((await procesarCrear({ order_id: ID, intento: 0 }, deps)).accion).toBe('despacho_interno');
+    expect(mock.requests).toEqual([]);
+    expect(fuente.estado(ID)).toBe('despacho_interno');
+
+    // Otra ciudad sigue a MasterShop.
+    const s = setup();
+    s.fuente.agregar(makeOrder({ shipping_city_id: '0b0b0b0b-0000-4000-8000-000000000002' }));
+    s.fuente.ajustesPais = { proveedor: 'mastershop', autoConfirmar: true, modo: 'prorate', ciudadesInternas: [CIUDAD] };
+    expect((await procesarCrear({ order_id: ID, intento: 0 }, s.deps)).accion).toBe('confirmado');
+  });
+
   it('si otro proceso movió el pedido mientras se creaba, alerta y no lo pisa', async () => {
     const { fuente, deps } = setup();
     fuente.agregar(makeOrder());

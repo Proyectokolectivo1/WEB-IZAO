@@ -13,6 +13,8 @@ export interface AjustesTransportadora {
   proveedor: 'mastershop' | null;
   autoConfirmar: boolean;
   modo: CarrierDiscountMode;
+  /** D-072: `country_settings.internal_dispatch_city_ids`. Pedidos a estas ciudades los entrega el equipo propio. */
+  ciudadesInternas?: readonly string[];
 }
 
 /** Pago aprobado más reciente del pedido, para `payment_gateway` y `notes`. */

@@ -78,6 +78,7 @@ export type ResultadoPagoSistecredito =
 const COBRABLES: ReadonlySet<OrderStatus> = new Set<OrderStatus>(['pendiente_pago', 'pago_rechazado']);
 const PAGADOS: ReadonlySet<OrderStatus> = new Set<OrderStatus>([
   'pagado',
+  'despacho_interno',
   'enviado_transportadora',
   'error_transportadora',
   'en_preparacion',

@@ -11,6 +11,7 @@ export const ETIQUETA_ESTADO_PEDIDO: Record<string, string> = {
   abono_pagado: 'Abonado',
   error_transportadora: 'Error de transportadora',
   enviado_transportadora: 'Enviado a transportadora',
+  despacho_interno: 'Despacho interno',
   en_preparacion: 'Alistando pedido',
   en_transito: 'En transporte',
   entregado: 'Entregado',

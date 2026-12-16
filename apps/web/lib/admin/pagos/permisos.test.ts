@@ -19,8 +19,9 @@ describe('permisos de pagos y países', () => {
     expect(puede(null, 'pagos.gestionar')).toBe(false);
   });
 
-  it('las tres acciones de servidor (ajustes, método y WhatsApp del asesor) exigen el permiso', () => {
+  it('las acciones de servidor (ajustes, método, WhatsApp del asesor y despacho interno) exigen el permiso', () => {
     const texto = readFileSync(path.resolve(__dirname, '../../../app/admin/(panel)/pagos/acciones.ts'), 'utf8');
-    expect((texto.match(/adminDeAccion\('pagos', 'pagos\.gestionar'\)/g) ?? []).length).toBe(3);
+    expect((texto.match(/adminDeAccion\('pagos', 'pagos\.gestionar'\)/g) ?? []).length).toBe(5);
+    expect((texto.match(/export async function/g) ?? []).length).toBe(5);
   });
 });

@@ -32,7 +32,7 @@ import { ETIQUETA_CLAVE, type ClavePlantilla } from '@/lib/admin/whatsapp/etique
 import { requerirAdmin } from '@/lib/auth/guard';
 import { puede } from '@/lib/auth/permissions';
 import { crearClienteServicio } from '@/lib/auth/supabase/servicio';
-import { agregarNota, cambiarEstado, cambiarGestion, cancelarPedido, confirmarAbono, guardarDireccion, guardarProductos, marcarPagado, previsualizarProductos, reenviarCobro, reimprimirEtiqueta, reintentarEnvio } from '../acciones';
+import { agregarNota, cambiarEstado, cambiarGestion, cancelarPedido, confirmarAbono, guardarDireccion, guardarProductos, marcarEntregadoInterno, marcarPagado, previsualizarProductos, reenviarCobro, reimprimirEtiqueta, reintentarEnvio } from '../acciones';
 
 export const metadata: Metadata = { title: 'Detalle del pedido' };
 
@@ -97,6 +97,7 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
         <span className="adm-insignia">{ETIQUETA_ESTADO_PEDIDO[p.status] ?? p.status}</span>
         {d.envio?.has_novelty ? <span className="adm-insignia adm-insignia-aviso">Novedad</span> : null}
         {p.status === 'error_transportadora' ? <span className="adm-insignia adm-insignia-aviso">Error transportadora</span> : null}
+        {p.status === 'despacho_interno' ? <span className="adm-insignia">Lo entrega el equipo propio</span> : null}
         {whatsappFallo ? <span className="adm-insignia adm-insignia-aviso">WhatsApp falló</span> : null}
         {reembolsoPendiente ? <span className="adm-insignia adm-insignia-aviso">Reembolso pendiente</span> : null}
         {impresionManual ? <span className="adm-insignia adm-insignia-aviso">Imprimir a mano</span> : null}
@@ -126,6 +127,15 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
               accion={reintentarEnvio.bind(null, p.id)}
               deshabilitada={!reintentoValido}
               motivo="Solo disponible con el pedido pagado, con abono pagado o con error de transportadora."
+            />
+          ) : null}
+          {p.status === 'despacho_interno' && puede(admin.rol, 'pedidos.entregar_interno') ? (
+            <AccionSimple
+              etiqueta="Marcar entregado"
+              secundaria={false}
+              confirmacion={`¿El mensajero ya entregó el pedido ${p.number}${p.payment_method === 'cod' ? ` y cobró ${dinero(p.cod_collect_amount, p.currency_code)}` : ''}?`}
+              etiquetaConfirmar="Sí, fue entregado"
+              accion={marcarEntregadoInterno.bind(null, p.id)}
             />
           ) : null}
           {puedeReimprimir ? (

@@ -17,6 +17,7 @@ const ESTADOS_PANEL = [
   'abandonado',
   'pendiente_manual',
   'error_transportadora',
+  'despacho_interno',
   'enviado_transportadora',
   'en_preparacion',
   'en_transito',

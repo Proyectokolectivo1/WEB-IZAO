@@ -160,6 +160,8 @@ export const ACCIONES = {
   'pedidos.editar_direccion': TODOS,
   /** D-070: agregar, quitar o cambiar productos de un pedido contra entrega (mueve dinero y stock). */
   'pedidos.editar_productos': SOLO_ADMIN,
+  /** D-072: marcar entregado un pedido que llevó el equipo propio. */
+  'pedidos.entregar_interno': TODOS,
   'pedidos.cancelar': SOLO_ADMIN,
   'pedidos.marcar_pagado': SOLO_ADMIN,
   'pedidos.cambiar_estado': SOLO_ADMIN,

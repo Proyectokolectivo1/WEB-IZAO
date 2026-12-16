@@ -26,6 +26,8 @@ export const ORDER_STATUSES = [
   'cancelado',
   'reclamacion',
   'requiere_reembolso',
+  // D-072: ciudades que despacha el equipo propio, sin transportadora.
+  'despacho_interno',
 ] as const;
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
@@ -56,9 +58,11 @@ export const ORDER_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatu
     esperando_abono: ['abono_pagado', 'abandonado', 'cancelado'],
     abandonado: ['abono_pagado', 'requiere_reembolso'],
     pendiente_manual: ['pagado', 'cancelado', 'expirado'],
-    pagado: ['enviado_transportadora', 'error_transportadora'],
-    abono_pagado: ['enviado_transportadora', 'error_transportadora'],
-    error_transportadora: ['enviado_transportadora', 'cancelado'],
+    pagado: ['enviado_transportadora', 'error_transportadora', 'despacho_interno'],
+    abono_pagado: ['enviado_transportadora', 'error_transportadora', 'despacho_interno'],
+    error_transportadora: ['enviado_transportadora', 'cancelado', 'despacho_interno'],
+    // D-072: lo entrega el equipo propio; el admin lo marca entregado o lo cancela (devuelve el stock).
+    despacho_interno: ['entregado', 'cancelado'],
     enviado_transportadora: ['en_preparacion', 'cancelado'],
     en_preparacion: ['en_transito', 'cancelado'],
     en_transito: ['entregado', 'devuelto', 'reclamacion'],
@@ -150,6 +154,7 @@ export interface TransitionInput {
 const MOTIVO_OBLIGATORIO: readonly (readonly [OrderStatus, OrderStatus])[] = Object.freeze([
   ['error_transportadora', 'cancelado'] as const,
   ['esperando_abono', 'cancelado'] as const,
+  ['despacho_interno', 'cancelado'] as const,
 ]);
 
 export function requiereMotivo(from: OrderStatus, to: OrderStatus, actor: string): boolean {
@@ -249,6 +254,7 @@ const CORREGIBLES: ReadonlySet<OrderStatus> = new Set<OrderStatus>([
   'pagado',
   'abono_pagado',
   'error_transportadora',
+  'despacho_interno',
   'enviado_transportadora',
   'en_preparacion',
   'en_transito',

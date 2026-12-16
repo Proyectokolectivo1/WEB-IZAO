@@ -28,9 +28,10 @@ const ESPERADA: Record<OrderStatus, OrderStatus[]> = {
   esperando_abono: ['abono_pagado', 'abandonado', 'cancelado'],
   abandonado: ['abono_pagado', 'requiere_reembolso'],
   pendiente_manual: ['pagado', 'cancelado', 'expirado'],
-  pagado: ['enviado_transportadora', 'error_transportadora'],
-  abono_pagado: ['enviado_transportadora', 'error_transportadora'],
-  error_transportadora: ['enviado_transportadora', 'cancelado'],
+  pagado: ['enviado_transportadora', 'error_transportadora', 'despacho_interno'],
+  abono_pagado: ['enviado_transportadora', 'error_transportadora', 'despacho_interno'],
+  error_transportadora: ['enviado_transportadora', 'cancelado', 'despacho_interno'],
+  despacho_interno: ['entregado', 'cancelado'],
   enviado_transportadora: ['en_preparacion', 'cancelado'],
   en_preparacion: ['en_transito', 'cancelado'],
   en_transito: ['entregado', 'devuelto', 'reclamacion'],
@@ -42,7 +43,7 @@ const ESPERADA: Record<OrderStatus, OrderStatus[]> = {
 };
 
 describe('order-state: estados', () => {
-  it('son exactamente los 17 de §16, en el orden del check de la base', () => {
+  it('son los 17 de §16 más despacho_interno (D-072), en el orden del check de la base', () => {
     expect(ORDER_STATUSES).toEqual([
       'pendiente_pago',
       'pago_rechazado',
@@ -61,8 +62,9 @@ describe('order-state: estados', () => {
       'cancelado',
       'reclamacion',
       'requiere_reembolso',
+      'despacho_interno',
     ]);
-    expect(new Set(ORDER_STATUSES).size).toBe(17);
+    expect(new Set(ORDER_STATUSES).size).toBe(18);
   });
 
   it('isOrderStatus reconoce solo estados válidos', () => {
@@ -142,7 +144,7 @@ describe('order-state: propiedades', () => {
         }
       }
     }
-    expect(alcanzados.size).toBe(17);
+    expect(alcanzados.size).toBe(18);
   });
 
   it('rechaza estados desconocidos sin lanzar', () => {
@@ -226,7 +228,7 @@ describe('order-state: transicionar', () => {
 
 describe('order-state: D-061 cancelar desde error_transportadora', () => {
   it('error_transportadora admite reintento y cancelación, no requiere_reembolso directo', () => {
-    expect(siguientesEstados('error_transportadora')).toEqual(['enviado_transportadora', 'cancelado']);
+    expect(siguientesEstados('error_transportadora')).toEqual(['enviado_transportadora', 'cancelado', 'despacho_interno']);
     expect(puedeTransicionar('error_transportadora', 'cancelado')).toBe(true);
     expect(puedeTransicionar('error_transportadora', 'requiere_reembolso')).toBe(false);
   });
@@ -308,7 +310,7 @@ describe('order-state: D-061 cancelar desde error_transportadora', () => {
   it('invariante: solo se cancela antes de que el paquete esté en tránsito', () => {
     const cancelables = ORDER_STATUSES.filter((s) => puedeTransicionar(s, 'cancelado')).sort();
     expect(cancelables).toEqual(
-      ['en_preparacion', 'enviado_transportadora', 'error_transportadora', 'esperando_abono', 'expirado', 'pendiente_manual', 'requiere_reembolso'].sort(),
+      ['despacho_interno', 'en_preparacion', 'enviado_transportadora', 'error_transportadora', 'esperando_abono', 'expirado', 'pendiente_manual', 'requiere_reembolso'].sort(),
     );
     for (const s of ['en_transito', 'entregado', 'devuelto', 'reclamacion'] as const) {
       expect(puedeTransicionar(s, 'cancelado')).toBe(false);
@@ -421,5 +423,18 @@ describe('corrección manual (D-065)', () => {
   it('exige motivo y administrador', () => {
     expect(corregirEstado({ ...base, from: 'cancelado', to: 'en_transito', motivo: ' ' }).ok).toBe(false);
     expect(corregirEstado({ ...base, from: 'cancelado', to: 'en_transito', actor: 'system' }).ok).toBe(false);
+  });
+});
+
+describe('order-state: D-072 despacho interno', () => {
+  it('sale de pagado, abonado o error de transportadora y solo termina en entregado o cancelado', () => {
+    for (const s of ['pagado', 'abono_pagado', 'error_transportadora'] as const) expect(puedeTransicionar(s, 'despacho_interno')).toBe(true);
+    expect(siguientesEstados('despacho_interno')).toEqual(['entregado', 'cancelado']);
+    expect(puedeTransicionar('despacho_interno', 'enviado_transportadora')).toBe(false);
+  });
+
+  it('cancelarlo desde el panel exige motivo', () => {
+    const r = transicionar({ from: 'despacho_interno', to: 'cancelado', actor: 'admin:abc', payload: {} });
+    expect(r).toMatchObject({ ok: false, error: { code: 'MOTIVO_REQUERIDO' } });
   });
 });
