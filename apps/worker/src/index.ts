@@ -44,7 +44,8 @@ async function main(): Promise<void> {
   const colaCod = createQueue(QUEUE_NAMES.contraentrega, connection);
   const colaCarrier = createQueue(QUEUE_NAMES.carrier, connection);
   // Enganche común tras cada transición aplicada: recálculo de métricas y, si el pedido ya está pagado, Purchase a Meta (§23.2).
-  const recalcularMetricas = combinarTrasTransicion(recalculadorMetricasDesdeEnv(cola), encolarCapiDesdeEnv(cola));
+  const encolarCapi = encolarCapiDesdeEnv(cola);
+  const recalcularMetricas = combinarTrasTransicion(recalculadorMetricasDesdeEnv(cola), encolarCapi);
   const worker = createWorker(
     QUEUE_NAMES.sistema,
     crearProcesadorSistema({
@@ -78,7 +79,7 @@ async function main(): Promise<void> {
 
   const trabajadores: Worker[] = [worker, workerPagos];
   trabajadores.push(
-    createWorker(QUEUE_NAMES.contraentrega, crearProcesadorCod(dependenciasCodDesdeEnv(recalcularMetricas, encolarTransportadora(colaCarrier))),
+    createWorker(QUEUE_NAMES.contraentrega, crearProcesadorCod(dependenciasCodDesdeEnv(recalcularMetricas, encolarTransportadora(colaCarrier), encolarCapi)),
       connection),
   );
   trabajadores.push(

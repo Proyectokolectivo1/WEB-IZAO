@@ -4,6 +4,7 @@ import { ErrorCapi, type OpcionesEnvio } from '@izao/meta-pixel/capi';
 import {
   enviarCompraCapi,
   jobIdCapiCompra,
+  momentoCompra,
   parseDatosCapi,
   type CredencialMeta,
   type DepsConversiones,
@@ -167,5 +168,36 @@ describe('enganche tras la transición', () => {
     await combinarTrasTransicion(async () => { throw new Error('redis caído'); }, segundo)(ID);
     expect(segundo).toHaveBeenCalledWith(ID);
     log.mockRestore();
+  });
+});
+
+describe('D-075: contra entrega cuenta como compra al hacer el pedido', () => {
+  const CREADO = new Date('2026-12-16T10:00:00Z');
+  const AHORA = new Date('2026-12-16T10:05:00Z');
+
+  it('COD sin pago y vigente: envía con event_time = creación', async () => {
+    const m = montar(pedido({ pagadoEn: null, metodoPago: 'cod', estado: 'esperando_abono', creadoEn: CREADO }));
+    m.deps.ahora = () => AHORA;
+    expect((await enviarCompraCapi(ID, m.deps)).accion).toBe('enviado');
+    const evento = m.enviar.mock.calls[0]![0].eventos[0] as unknown as { event_time: number; event_id: string };
+    expect(evento.event_time).toBe(Math.floor(CREADO.getTime() / 1000));
+    expect(evento.event_id).toBe('purchase_IZ-CO-000123');
+  });
+
+  it('COD anulado (cancelado, expirado, abandonado) sin pago: no envía', async () => {
+    for (const estado of ['cancelado', 'expirado', 'abandonado']) {
+      const m = montar(pedido({ pagadoEn: null, metodoPago: 'cod', estado, creadoEn: CREADO }));
+      m.deps.ahora = () => AHORA;
+      expect((await enviarCompraCapi(ID, m.deps)).accion).toBe('no_pagado');
+    }
+  });
+
+  it('momentoCompra: creación vieja para Meta usa el pago; otros métodos siguen esperando el pago', () => {
+    const viejo = new Date('2026-12-01T10:00:00Z');
+    const pago = new Date('2026-12-15T10:00:00Z');
+    expect(momentoCompra({ pagadoEn: pago, metodoPago: 'cod', estado: 'entregado', creadoEn: viejo }, AHORA)).toEqual(pago);
+    expect(momentoCompra({ pagadoEn: null, metodoPago: 'cod', estado: 'esperando_abono', creadoEn: viejo }, AHORA)).toEqual(AHORA);
+    expect(momentoCompra({ pagadoEn: null, metodoPago: 'wompi', estado: 'pendiente_pago', creadoEn: CREADO }, AHORA)).toBeNull();
+    expect(momentoCompra({ pagadoEn: pago, metodoPago: 'wompi', estado: 'pagado', creadoEn: CREADO }, AHORA)).toEqual(pago);
   });
 });

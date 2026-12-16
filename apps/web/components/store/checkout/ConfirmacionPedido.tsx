@@ -10,6 +10,8 @@ import { BotonSistecredito } from './BotonSistecredito';
 import { RefrescarEstado } from './RefrescarEstado';
 import { Totales, type FilaTotal } from './Totales';
 
+/** D-075: pedidos que ya no cuentan como compra para Meta. */
+const ESTADOS_ANULADOS = new Set(['cancelado', 'expirado', 'abandonado']);
 const ESTADOS_EN_ESPERA = new Set(['pendiente_pago', 'esperando_abono', 'pago_rechazado']);
 
 interface Props {
@@ -66,10 +68,11 @@ export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio, codConA
   return (
     <article className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16">
       <RefrescarEstado activo={ESTADOS_EN_ESPERA.has(pedido.estado)} />
-      {/* Purchase del Pixel de Meta: solo con el pago aprobado (pagado/abono), una vez por pedido (§23.2). */}
+      {/* Purchase del Pixel de Meta, una vez por pedido (§23.2): con el pago aprobado, o al hacer el pedido de contra
+          entrega (D-075). Mismo eventID que el servidor. */}
       <EventoCompra
         pais={pais}
-        pagado={Boolean(pedido.pagado) && !pedido.cancelado}
+        pagado={(Boolean(pedido.pagado) || (esContraEntrega && !ESTADOS_ANULADOS.has(pedido.estado))) && !pedido.cancelado}
         compra={{ numero: pedido.numero, total: pedido.total, lineas: pedido.lineas.map((l) => ({ contentId: l.contentId, cantidad: l.cantidad, precio: l.precio })) }}
       />
       <div>

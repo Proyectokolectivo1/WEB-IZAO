@@ -33,6 +33,8 @@ export interface DepsCod {
   encolarTransportadora?: (orderId: string) => Promise<void>;
   /** Tras confirmar sin abono (la transición la aplica la RPC): métricas y Purchase de Meta. */
   trasConfirmar?: (orderId: string) => Promise<void>;
+  /** D-075: al recibir el pedido de contra entrega (antes del asesor): encola el Purchase de Meta. */
+  alRecibir?: (orderId: string) => Promise<void>;
 }
 
 export type AccionCod = 'omitido' | 'pedido_no_encontrado' | 'confirmado_sin_abono' | 'enviado' | 'ya_enviado' | 'no_enviado' | 'reprogramado' | 'tope_alcanzado';
@@ -101,6 +103,11 @@ export async function iniciarCod(orderId: string, deps: DepsCod): Promise<Result
   const p = await deps.fuente.pedido(orderId);
   if (!p) return { accion: 'pedido_no_encontrado' };
   if (p.payment_method !== 'cod' || p.status !== 'esperando_abono') return { accion: 'omitido' };
+  try {
+    await deps.alRecibir?.(p.id);
+  } catch (e) {
+    console.error(`[cod] al recibir: ${e instanceof Error ? e.name : 'error'}`);
+  }
   if (!(await deps.fuente.abonoRequerido(p.country_code))) {
     const sinAbono = await confirmarSinAbono(deps, p);
     if (sinAbono) return { accion: sinAbono };

@@ -5,7 +5,8 @@
  * - Idempotente en tres capas: el `jobId` fijo por pedido (BullMQ), `order_events.meta_capi_purchase` (si ya se envió, no
  *   se vuelve a enviar) y el `event_id` determinista `purchase_{número}` que Meta usa para deduplicar, también contra el
  *   evento del navegador de la página `/pedido`.
- * - Un pedido sin pago (`paid_at` nulo) no envía nada. Sin credencial activa del país tampoco (y no falla).
+ * - Un pedido sin pago (`paid_at` nulo) no envía nada, salvo contra entrega vigente (D-075): la compra cuenta al hacer el
+ *   pedido, con `event_time` = creación (mismo momento que el evento del navegador). Sin credencial activa del país tampoco.
  * - Opt-in estricto: sin `orders.marketing_consent` (cookie `izao_consent` con marketing aceptado al comprar) no se envía
  *   ni se lee la credencial; termina sin reintento (`sin_consentimiento`). Pedidos anteriores a la columna = `false`.
  * - Meta caído o límites (red, 5xx, 429): lanza para que BullMQ reintente con espera exponencial; el checkout y las
@@ -40,6 +41,10 @@ export interface PedidoConversion {
   numero: string;
   pais: CountryCode;
   pagadoEn: Date | null;
+  /** D-075: método, estado y creación para contar la contra entrega al hacer el pedido. Ausentes = solo con pago. */
+  metodoPago?: string | null;
+  estado?: string | null;
+  creadoEn?: Date | null;
   /** `total_customer` en unidad menor. */
   total: bigint;
   correo: string | null;
@@ -73,6 +78,23 @@ export interface DepsConversiones {
   urlSitio: string;
   version?: string;
   enviar?: (o: OpcionesEnvio) => Promise<ResultadoEnvio>;
+  ahora?: () => Date;
+}
+
+/** Estados en que un pedido ya no cuenta como compra. */
+const ESTADOS_ANULADOS = new Set(['cancelado', 'expirado', 'abandonado']);
+/** Meta rechaza eventos de más de 7 días: una creación más vieja se reporta con la fecha del pago. */
+const MAX_ANTIGUEDAD_MS = 6 * 24 * 3600 * 1000;
+
+/**
+ * Momento del Purchase o `null` si el pedido aún no cuenta. Contra entrega vigente (D-075): la creación del pedido; si es
+ * muy vieja para Meta, el pago o ahora. Los demás métodos: el pago (`paid_at`).
+ */
+export function momentoCompra(p: Pick<PedidoConversion, 'pagadoEn' | 'metodoPago' | 'estado' | 'creadoEn'>, ahora: Date): Date | null {
+  if (p.metodoPago === 'cod' && p.creadoEn && !ESTADOS_ANULADOS.has(p.estado ?? '')) {
+    return ahora.getTime() - p.creadoEn.getTime() <= MAX_ANTIGUEDAD_MS ? p.creadoEn : (p.pagadoEn ?? ahora);
+  }
+  return p.pagadoEn;
 }
 
 export type ResultadoCapi = { ok: true; accion: 'enviado' | 'ya_enviado' | 'no_pagado' | 'sin_consentimiento' | 'sin_credencial' | 'sin_pedido' | 'rechazado'; order_id: string };
@@ -88,7 +110,8 @@ export async function enviarCompraCapi(orderId: string, deps: DepsConversiones):
   const hecho = (accion: ResultadoCapi['accion']): ResultadoCapi => ({ ok: true, accion, order_id: orderId });
   const pedido = await fuente.pedido(orderId);
   if (!pedido) return hecho('sin_pedido');
-  if (!pedido.pagadoEn) return hecho('no_pagado');
+  const momento = momentoCompra(pedido, (deps.ahora ?? (() => new Date()))());
+  if (!momento) return hecho('no_pagado');
   if (pedido.consentimientoMarketing !== true) return hecho('sin_consentimiento');
   if (await fuente.yaEnviado(orderId)) return hecho('ya_enviado');
   const cred = await fuente.credencial(pedido.pais);
@@ -98,7 +121,7 @@ export async function enviarCompraCapi(orderId: string, deps: DepsConversiones):
   const eventId = idEventoCompra(pedido.numero);
   const evento: EventoServidor = eventoCompra({
     eventId,
-    pagadoEn: pedido.pagadoEn,
+    pagadoEn: momento,
     correo: pedido.correo,
     telefono: pedido.telefono,
     nombre: pedido.nombre,
