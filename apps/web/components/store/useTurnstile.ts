@@ -18,6 +18,14 @@ export function useTurnstile(siteKey: string | null, listo = true) {
   const contenedor = useRef<HTMLDivElement>(null);
   const token = useRef<string | null>(null);
   const widget = useRef<string | null>(null);
+  /** Quienes esperan el próximo token (`esperarToken`). */
+  const esperando = useRef<Set<(t: string) => void>>(new Set());
+
+  const entregar = useCallback((v: string) => {
+    token.current = v;
+    for (const f of esperando.current) f(v);
+    esperando.current.clear();
+  }, []);
 
   useEffect(() => {
     if (!siteKey || !listo || !contenedor.current) return;
@@ -27,9 +35,7 @@ export function useTurnstile(siteKey: string | null, listo = true) {
       widget.current = t.render(contenedor.current, {
         sitekey: siteKey,
         appearance: 'interaction-only',
-        callback: (v: string) => {
-          token.current = v;
-        },
+        callback: entregar,
         'expired-callback': () => {
           token.current = null;
         },
@@ -51,12 +57,31 @@ export function useTurnstile(siteKey: string | null, listo = true) {
       widget.current = null;
       token.current = null;
     };
-  }, [siteKey, listo]);
+  }, [siteKey, listo, entregar]);
 
   const reiniciar = useCallback(() => {
     token.current = null;
     if (widget.current) api()?.reset(widget.current);
   }, []);
 
-  return { contenedor, token, reiniciar };
+  /**
+   * Devuelve el token vigente o espera a que Cloudflare lo entregue (incluido el caso en que pide marcar la casilla).
+   * `null` si no llega antes de `ms`: quien llama decide qué mostrar.
+   */
+  const esperarToken = useCallback((ms: number): Promise<string | null> => {
+    if (token.current) return Promise.resolve(token.current);
+    return new Promise((resolver) => {
+      const alLlegar = (v: string) => {
+        window.clearTimeout(t);
+        resolver(v);
+      };
+      const t = window.setTimeout(() => {
+        esperando.current.delete(alLlegar);
+        resolver(null);
+      }, ms);
+      esperando.current.add(alLlegar);
+    });
+  }, []);
+
+  return { contenedor, token, reiniciar, esperarToken };
 }
