@@ -101,7 +101,7 @@ test.describe('F8 widget de Iza (§20.1)', () => {
     await expect(lanzador).toBeFocused();
   });
 
-  test('§20.1 la respuesta llega en streaming y las tarjetas de producto traen precio, "Comprar" y "Ver detalle"', async ({ page }) => {
+  test('§20.1 la respuesta llega en streaming y las tarjetas de producto traen precio, "Comprar ahora", "Agregar al bolso" y "Ver detalle"', async ({ page }) => {
     await simularChat(page, () => ({
       sse: sse(
         ['sesion', { id: '7f1b1e0e-4f55-4c4b-9c3c-1c1e3a0a0a01' }],
@@ -121,7 +121,8 @@ test.describe('F8 widget de Iza (§20.1)', () => {
     await expect(tarjeta).toContainText(otro.name);
     await expect(tarjeta).toContainText('$ 240.000');
     await expect(tarjeta.getByRole('link', { name: /Ver detalle/ })).toHaveAttribute('href', `/co/perfume/${otro.slug}`);
-    await tarjeta.getByRole('button', { name: 'Comprar' }).click();
+    await expect(tarjeta.getByRole('button', { name: /Comprar ahora/ })).toBeVisible();
+    await tarjeta.getByRole('button', { name: 'Agregar al bolso' }).click();
     await expect(page.getByTestId('contador-carrito')).toHaveText('1');
     await expect(tarjeta.getByRole('link', { name: 'Finalizar compra' })).toHaveAttribute('href', '/co/checkout');
   });
@@ -162,8 +163,8 @@ test.describe('F8 widget de Iza (§20.1)', () => {
   });
 
   for (const [estado, status, texto] of [
-    ['limite', 429, /Has escrito muchos mensajes seguidos/],
-    ['agotado', 503, /Iza está descansando/],
+    ['limite', 429, /Ha enviado muchos mensajes seguidos/],
+    ['agotado', 503, /Iza no está disponible/],
     ['desactivado', 503, /Iza no está disponible/],
     ['entrada_larga', 413, /muy largo/],
     ['sesion_llena', 429, /límite de esta conversación/],
@@ -188,7 +189,7 @@ test.describe('F8 widget de Iza (§20.1)', () => {
     await abrir(page);
     await escribir(page, 'Hola');
     // Fallo del modelo: Iza «descansa» y el asesor de WhatsApp queda como salida principal (sin error crudo).
-    await expect(page.getByText('Iza está descansando un momentico.')).toBeVisible();
+    await expect(page.getByText('Iza no está disponible en este momento.')).toBeVisible();
     await expect(page.getByTestId('asesor-iza')).toBeVisible();
     await expect(page.getByText('Iza está escribiendo…')).toHaveCount(0);
     await escribir(page, 'Hola otra vez');

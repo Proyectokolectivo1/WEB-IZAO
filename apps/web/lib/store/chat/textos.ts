@@ -24,7 +24,7 @@ export const TI = {
   asesor: 'Hablar con un asesor',
   asesorNota: '(se abre en otra pestaña)',
   mensajeAsesor: (contexto: string) => `Hola, vengo del chat con Iza.${contexto ? ` Quería saber: ${contexto}` : ''}`,
-  tarjeta: { comprar: 'Comprar', agregado: 'Agregado al bolso', verDetalle: 'Ver detalle', agotado: 'Agotado por ahora', finalizar: 'Finalizar compra' },
+  tarjeta: { comprarAhora: 'Comprar ahora', comprar: 'Agregar al bolso', agregado: 'Agregado al bolso', verDetalle: 'Ver detalle', agotado: 'Agotado por ahora', finalizar: 'Finalizar compra' },
   productoActual: (nombre: string) => `Está viendo ${nombre}. Pregúnteme lo que desee sobre este aroma.`,
   preguntaProducto: '¿Qué me puede contar de este aroma?',
   /** Mientras Cloudflare verifica la conexión antes del primer mensaje. */
