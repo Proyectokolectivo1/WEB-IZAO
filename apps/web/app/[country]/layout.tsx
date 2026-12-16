@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Suspense, type ReactNode } from 'react';
 import { MetaPixel } from '@/components/store/analitica/MetaPixel';
@@ -15,7 +15,8 @@ import { pixelIdDePais } from '@/lib/store/analitica/pixel-id';
 import { chatHabilitado } from '@/lib/store/chat/fuente-supabase';
 import { enlaceBotonAsesor } from '@/lib/store/contacto';
 import { tienda } from '@/lib/store/datos';
-import { esPais } from '@/lib/store/pais';
+import { PAIS_POR_DEFECTO, esPais } from '@/lib/store/pais';
+import { paisesVisibles } from '@/lib/store/visibilidad';
 import { opcionesSede } from '@/lib/store/sede-opciones';
 import { alternos } from '@/lib/store/seo';
 import { textosSeo } from '@/lib/store/seo-textos';
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ country: 
     title: { default: ajustes.nombreTienda, template: `%s · ${ajustes.nombreTienda}` },
     // Respaldo para toda página del país que no traiga su propia descripción (bolso, buscador, categorías…).
     description: textosSeo(country, espacios).inicioDescripcion,
-    alternates: alternos(country, '/'),
+    alternates: alternos(country, '/', await paisesVisibles()),
     openGraph: { siteName: ajustes.nombreTienda, locale: country === 'co' ? 'es_CO' : 'es_EC', type: 'website' },
   };
 }
@@ -44,6 +45,9 @@ export async function generateMetadata({ params }: { params: Promise<{ country: 
 export default async function LayoutPais({ children, params }: { children: ReactNode; params: Promise<{ country: string }> }) {
   const { country: pais } = await params;
   if (!esPais(pais)) notFound();
+  // D-074: país oculto en el panel (Pagos y países › Visible en la tienda): todas sus rutas llevan al país por defecto.
+  const visibles = await paisesVisibles();
+  if (!visibles.includes(pais)) redirect(`/${PAIS_POR_DEFECTO}`);
 
   const repo = tienda();
   const otro = pais === 'co' ? 'ec' : 'co';
@@ -61,7 +65,7 @@ export default async function LayoutPais({ children, params }: { children: React
     // Pixel ID de Meta del país (solo el id público; null sin credencial activa).
     pixelIdDePais(pais),
   ]);
-  const sede = opcionesSede(pais === 'co' ? { co: espacios, ec: espaciosOtro } : { co: espaciosOtro, ec: espacios });
+  const sede = opcionesSede(pais === 'co' ? { co: espacios, ec: espaciosOtro } : { co: espaciosOtro, ec: espacios }).filter((o) => visibles.includes(o.pais));
 
   // Nota y valor del envío editables en el panel (espacios `nota_envio` y `valor_envio`); sin ellos, los del seed.
   const envio = textosEnvio(espacios);
@@ -78,7 +82,7 @@ export default async function LayoutPais({ children, params }: { children: React
       {override ? <style dangerouslySetInnerHTML={{ __html: override.css }} /> : null}
       {override?.precarga.map((href) => <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />)}
       <CarritoProvider pais={pais} notaEnvio={envio.nota} valorEnvio={envio.valor}>
-        <Header pais={pais} ajustes={ajustes} anuncios={anuncios} categorias={menu} populares={populares} />
+        <Header pais={pais} ajustes={ajustes} anuncios={anuncios} categorias={menu} populares={populares} variosPaises={visibles.length > 1} />
         <main id="contenido" tabIndex={-1} className="outline-none">
           <LimiteError pais={pais}>{children}</LimiteError>
         </main>
@@ -86,10 +90,10 @@ export default async function LayoutPais({ children, params }: { children: React
         <Suspense fallback={null}>
           <NavegacionPendiente pais={pais} />
         </Suspense>
-        <Footer pais={pais} ajustes={ajustes} paginas={paginas} espacios={espacios} />
+        <Footer pais={pais} ajustes={ajustes} paginas={paginas} espacios={espacios} paises={visibles} />
         {iza ? <LanzadorIza pais={pais} /> : null}
         {enlaceAsesor ? <BotonWhatsapp href={enlaceAsesor} etiqueta={TP.asesor.etiqueta} /> : null}
-        <SelectorSede pais={pais} opciones={sede} />
+        {sede.length > 1 ? <SelectorSede pais={pais} opciones={sede} /> : null}
       </CarritoProvider>
       {/* Los diálogos se montan aquí para heredar el tema del país. */}
       <div id="izao-portal" />

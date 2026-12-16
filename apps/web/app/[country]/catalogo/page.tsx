@@ -5,6 +5,7 @@ import { PaginaListado, type ParamsBusqueda } from '@/components/store/catalogo/
 import { parsearEstado } from '@/lib/store/filtros';
 import { esPais } from '@/lib/store/pais';
 import { tienda } from '@/lib/store/datos';
+import { paisesVisibles } from '@/lib/store/visibilidad';
 import { metaListado } from '@/lib/store/seo';
 import { textosSeo } from '@/lib/store/seo-textos';
 import { T } from '@/lib/store/textos';
@@ -17,6 +18,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const espacios = await tienda().espacios(country).catch(() => []);
   return metaListado(country, `/${country}/catalogo`, T.listado.titulo, await searchParams, {
     descripcion: textosSeo(country, espacios).catalogoDescripcion,
+    visibles: await paisesVisibles(),
   });
 }
 

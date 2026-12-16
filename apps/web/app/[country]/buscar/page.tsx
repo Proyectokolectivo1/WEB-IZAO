@@ -6,6 +6,7 @@ import { PaginaListado, type ParamsBusqueda } from '@/components/store/catalogo/
 import { tienda } from '@/lib/store/datos';
 import { parsearEstado } from '@/lib/store/filtros';
 import { esPais } from '@/lib/store/pais';
+import { paisesVisibles } from '@/lib/store/visibilidad';
 import { metaListado } from '@/lib/store/seo';
 import { T } from '@/lib/store/textos';
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { country } = await params;
   if (!esPais(country)) return {};
   const { q } = parsearEstado(await searchParams);
-  return metaListado(country, `/${country}/buscar`, q ? T.listado.resultadosParaBusqueda(q) : T.buscar.titulo, await searchParams, { noIndexar: true });
+  return metaListado(country, `/${country}/buscar`, q ? T.listado.resultadosParaBusqueda(q) : T.buscar.titulo, await searchParams, { noIndexar: true, visibles: await paisesVisibles() });
 }
 
 export default async function Buscar({ params, searchParams }: Props) {

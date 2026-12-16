@@ -1,6 +1,7 @@
 import { tienda } from '@/lib/store/datos';
 import { esPais } from '@/lib/store/pais';
 import { SITIO } from '@/lib/store/seo';
+import { paisVisible } from '@/lib/store/visibilidad';
 import { xmlUrlset, type EntradaSitemap } from '@/lib/store/sitemap';
 import type { CursorRpc } from '@/lib/store/types';
 
@@ -15,7 +16,8 @@ const MAX_LOTES = 400; // tope de seguridad: 20.000 productos por país
 
 export async function GET(_req: Request, { params }: { params: Promise<{ country: string }> }) {
   const { country: pais } = await params;
-  if (!esPais(pais)) return new Response('No encontrado', { status: 404 });
+  // D-074: un país oculto no publica sitemap.
+  if (!esPais(pais) || !(await paisVisible(pais))) return new Response('No encontrado', { status: 404 });
   const repo = tienda();
 
   const [filtros, paginas] = await Promise.all([repo.opcionesFiltros(pais).catch(() => null), repo.paginas(pais).catch(() => [])]);

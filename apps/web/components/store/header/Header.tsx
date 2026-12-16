@@ -12,6 +12,8 @@ import { MenuEscritorio } from './MenuEscritorio';
 import { MenuMovil } from './MenuMovil';
 
 interface Props {
+  /** D-074: con un solo país visible no hay sede que cambiar y el botón no se muestra. */
+  variosPaises?: boolean;
   pais: CodigoPais;
   ajustes: AjustesTienda;
   anuncios: Anuncio[];
@@ -19,9 +21,9 @@ interface Props {
   populares: string[];
 }
 
-export function Header({ pais, ajustes, anuncios, categorias, populares }: Props) {
+export function Header({ pais, ajustes, anuncios, categorias, populares, variosPaises = true }: Props) {
   const logo = rutasDeMedio(ajustes.logo);
-  const etiquetaSede = TP.sede.cambiar(T.paises[pais]);
+  const etiquetaSede = variosPaises ? TP.sede.cambiar(T.paises[pais]) : null;
   return (
     <header>
       <a
@@ -56,7 +58,7 @@ export function Header({ pais, ajustes, anuncios, categorias, populares }: Props
               <MenuEscritorio pais={pais} categorias={categorias} />
             </div>
             <div className="flex items-center justify-end gap-1">
-              <BotonSede pais={pais} etiqueta={etiquetaSede} className="hidden lg:inline-flex" />
+              {etiquetaSede ? <BotonSede pais={pais} etiqueta={etiquetaSede} className="hidden lg:inline-flex" /> : null}
               <Buscador pais={pais} populares={populares} />
               <BotonBolso />
             </div>

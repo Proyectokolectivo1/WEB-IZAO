@@ -45,6 +45,8 @@ export interface DepsCheckout {
    * el token `/pagar/{token}` y envía el cobro por WhatsApp (D-025).
    */
   encolarCod?: (orderId: string) => Promise<void>;
+  /** D-074: `false` si la tienda del país está oculta; el checkout de ese país no crea pedidos. */
+  paisVisible?: (pais: string) => Promise<boolean>;
   /** Encola `metrics.recompute_day` del pedido recién creado (best effort: nunca tumba la respuesta, D-033). */
   recalcularMetricas?: (orderId: string) => Promise<void>;
   /**
@@ -130,6 +132,10 @@ export async function manejarCheckout(req: Request, deps: DepsCheckout): Promise
   const lectura = await leerJson(req, MAX_BYTES_CHECKOUT);
   if (!lectura.ok) return lectura.res;
   const ahora = (deps.ahora ?? (() => new Date()))();
+  const paisPedido = (lectura.valor as { country_code?: unknown } | null)?.country_code;
+  if (deps.paisVisible && typeof paisPedido === 'string' && !(await deps.paisVisible(paisPedido).catch(() => true))) {
+    return json({ error: 'UNAVAILABLE' }, 503);
+  }
   let r: Awaited<ReturnType<typeof crearPedidoCheckout>>;
   try {
     r = await crearPedidoCheckout(deps.fuente(), lectura.valor, ahora, { cookie: req.headers.get('cookie') });

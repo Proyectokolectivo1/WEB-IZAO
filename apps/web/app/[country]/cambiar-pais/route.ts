@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { tienda } from '@/lib/store/datos';
 import { esPais } from '@/lib/store/pais';
+import { paisVisible } from '@/lib/store/visibilidad';
 
 /**
  * Redirección con `Location` relativa. Detrás de Nginx, `req.url` trae el host interno del contenedor
@@ -19,7 +20,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ coun
   const { country: origen } = await params;
   const destino = req.nextUrl.searchParams.get('a')?.toLowerCase();
   const ruta = req.nextUrl.searchParams.get('ruta') ?? '/';
-  if (!esPais(origen) || !esPais(destino)) return redirigir('/');
+  // D-074: a un país oculto no se cambia; `/` lleva al país por defecto.
+  if (!esPais(origen) || !esPais(destino) || !(await paisVisible(destino))) return redirigir('/');
 
   let final = `/${destino}`;
   // Solo rutas internas y sin esquemas: nada de redirecciones abiertas.

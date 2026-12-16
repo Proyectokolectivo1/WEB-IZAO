@@ -128,6 +128,8 @@ export function entero(etiqueta: string, min: number, max: number) {
 // ── Ajustes del país ─────────────────────────────────────────────────────────────────────────────
 
 export type AjustesPais = {
+  /** D-074: la tienda del país se muestra al cliente. `undefined` = no se toca (Colombia siempre visible). */
+  storefront_visible?: boolean;
   cod_enabled: boolean;
   /** Interruptor del abono (D-069). `undefined` = el formulario no lo envió: no se toca. */
   cod_deposit_required?: boolean;
@@ -176,6 +178,7 @@ export function esquemaAjustesPais(pais: PaisAjustes) {
   const moneda = MONEDA_PAIS[pais];
   return z
     .object({
+      storefront_visible: z.enum(['si', 'no'], { message: 'Elige si la tienda se muestra.' }).optional(),
       cod_enabled: z.string().optional(),
       cod_deposit_required: z.enum(['si', 'no'], { message: 'Elige si se pide abono.' }).optional(),
       cod_checkout_button_label: z.string().trim().max(60, 'El texto del botón admite máximo 60 caracteres.').optional(),
@@ -226,6 +229,8 @@ export function esquemaAjustesPais(pais: PaisAjustes) {
       if (d.surcharge_sistecredito !== null) surcharge.sistecredito = d.surcharge_sistecredito;
       const fx = d.fx_rate_to_cop.trim().replace(',', '.');
       return {
+        // D-074: Colombia es el país por defecto y no se oculta; el valor llegue o no, no se toca.
+        ...(d.storefront_visible === undefined || pais === 'CO' ? {} : { storefront_visible: d.storefront_visible === 'si' }),
         cod_enabled: d.cod_enabled === 'on',
         ...(d.cod_deposit_required === undefined ? {} : { cod_deposit_required: d.cod_deposit_required === 'si' }),
         ...(d.cod_checkout_button_label === undefined ? {} : { cod_checkout_button_label: d.cod_checkout_button_label === '' ? null : d.cod_checkout_button_label }),

@@ -241,3 +241,17 @@ describe('interruptor del abono y texto del botón (D-069)', () => {
     expect(esquemaAjustesPais('CO').safeParse({ ...BASE_CO, cod_checkout_button_label: 'x'.repeat(61) }).success).toBe(false);
   });
 });
+
+describe('D-074: visibilidad del país en la tienda', () => {
+  it('Ecuador se puede ocultar; sin el campo no se toca', () => {
+    const oculto = esquemaAjustesPais('EC').safeParse({ ...BASE_CO, storefront_visible: 'no' });
+    expect(oculto.success && oculto.data.storefront_visible).toBe(false);
+    const sin = esquemaAjustesPais('EC').safeParse(BASE_CO);
+    expect(sin.success && 'storefront_visible' in sin.data).toBe(false);
+  });
+
+  it('Colombia nunca se oculta aunque llegue «no»', () => {
+    const r = esquemaAjustesPais('CO').safeParse({ ...BASE_CO, storefront_visible: 'no' });
+    expect(r.success && 'storefront_visible' in r.data).toBe(false);
+  });
+});
