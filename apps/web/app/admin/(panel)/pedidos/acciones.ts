@@ -5,7 +5,7 @@ import { adminDeAccion } from '@/lib/admin/crud/servidor';
 import { encolarCobro } from '@/lib/admin/pedidos/cola-cobro';
 import { cambiarGestionBd, reenviarCobroBd } from '@/lib/admin/pedidos/cobro-servidor';
 import { reintentarEnvioMasterShop } from '@/app/api/webhooks/mastershop/cola';
-import { agregarNotaBd, cancelarPedidoBd, confirmarAbonoBd, marcarPagadoBd, recuperarContraEntregaBd, reimprimirEtiquetaBd, reintentarEnvioBd, type ResultadoPedido } from '@/lib/admin/pedidos/acciones-servidor';
+import { agregarNotaBd, marcarEntregadoInternoBd, cancelarPedidoBd, confirmarAbonoBd, marcarPagadoBd, recuperarContraEntregaBd, reimprimirEtiquetaBd, reintentarEnvioBd, type ResultadoPedido } from '@/lib/admin/pedidos/acciones-servidor';
 import { corregirEstadoBd } from '@/lib/admin/pedidos/estado-servidor';
 import { editarDireccionBd, editarProductosBd, previsualizarProductosBd, type ResultadoEdicion, type ResultadoVistaPrevia } from '@/lib/admin/pedidos/edicion-servidor';
 import { fuenteSupabase } from '@/lib/checkout/fuente-supabase';
@@ -167,4 +167,9 @@ export async function guardarDireccion(orderId: string, datos: Record<string, st
   );
   revalidatePath(`/admin/pedidos/${orderId}`);
   return r;
+}
+
+/** D-072: el equipo propio entregó un pedido de despacho interno. Operador y administrador. */
+export async function marcarEntregadoInterno(orderId: string): Promise<ResultadoPedido> {
+  return conPermiso('pedidos.entregar_interno', orderId, (e) => marcarEntregadoInternoBd({ ...e, orderId }));
 }

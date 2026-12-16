@@ -131,7 +131,7 @@ export function crearFuenteCarrierPostgrest(o: OpcionesPostgrest): FuenteCarrier
     async ajustes(pais) {
       const rows = await filas(
         'country_settings',
-        `country_settings?country_code=${eq(pais)}&select=carrier_provider,carrier_auto_confirm,carrier_discount_mode`,
+        `country_settings?country_code=${eq(pais)}&select=*`,
       );
       const r = rows[0];
       if (!r) return null;
@@ -140,6 +140,8 @@ export function crearFuenteCarrierPostgrest(o: OpcionesPostgrest): FuenteCarrier
         proveedor: r.carrier_provider === 'mastershop' ? 'mastershop' : null,
         autoConfirmar: r.carrier_auto_confirm !== false,
         modo: (MODOS.has(modo) ? modo : 'prorate') as CarrierDiscountMode,
+        // `select=*`: si la columna aún no existe (despliegue antes de la migración) queda vacía y todo va a MasterShop.
+        ciudadesInternas: Array.isArray(r.internal_dispatch_city_ids) ? r.internal_dispatch_city_ids.map(String) : [],
       };
     },
     async pagoAprobado(id) {

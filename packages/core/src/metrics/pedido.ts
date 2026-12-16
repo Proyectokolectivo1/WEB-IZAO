@@ -54,6 +54,7 @@ const PAGADOS: ReadonlySet<OrderStatus> = new Set<OrderStatus>([
   'pagado',
   'abono_pagado',
   'error_transportadora',
+  'despacho_interno',
   'enviado_transportadora',
   'en_preparacion',
   'en_transito',
@@ -63,6 +64,7 @@ const PAGADOS: ReadonlySet<OrderStatus> = new Set<OrderStatus>([
 ]);
 
 const ENVIADOS: ReadonlySet<OrderStatus> = new Set<OrderStatus>([
+  'despacho_interno',
   'enviado_transportadora',
   'en_preparacion',
   'en_transito',
@@ -72,7 +74,7 @@ const ENVIADOS: ReadonlySet<OrderStatus> = new Set<OrderStatus>([
 ]);
 
 /** Contra entrega enviada y no finalizada: su recaudo está "por cobrar en tránsito". */
-const EN_TRANSITO: ReadonlySet<OrderStatus> = new Set<OrderStatus>(['enviado_transportadora', 'en_preparacion', 'en_transito']);
+const EN_TRANSITO: ReadonlySet<OrderStatus> = new Set<OrderStatus>(['despacho_interno', 'enviado_transportadora', 'en_preparacion', 'en_transito']);
 
 export function esPagado(estado: OrderStatus): boolean {
   return PAGADOS.has(estado);

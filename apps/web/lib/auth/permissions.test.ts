@@ -66,6 +66,7 @@ describe('permisos por acción (§24.3)', () => {
       'pedidos.reimprimir',
       'pedidos.nota',
       'pedidos.editar_direccion',
+      'pedidos.entregar_interno',
       'garantias.gestionar',
       'agente.ver_estado',
       'agente.reimprimir',

@@ -2,6 +2,8 @@
  * Job `carrier.create` (cola `carrier`, §14.5 pasos 1–2). Lo encola `encolarTransportadora` cuando el pago
  * o el abono quedan aprobados, y el botón "Reintentar" del panel sobre `error_transportadora`.
  *
+ * 0. D-072: si la ciudad del pedido está en `internal_dispatch_city_ids` del país, pasa a `despacho_interno` y
+ *    no toca MasterShop (lo entrega el equipo propio).
  * 1. Solo actúa sobre `pagado`, `abono_pagado` o `error_transportadora`; sobre `enviado_transportadora`
  *    retoma lo que faltó (confirmar o esperar la etiqueta). Cualquier otro estado: no hace nada.
  * 2. Si `shipments` ya tiene `provider_order_id`, no vuelve a crear (un reintento tras una caída).
@@ -46,6 +48,7 @@ export type AccionCrear =
   | 'pedido_no_encontrado'
   | 'fuera_de_fase'
   | 'sin_transportadora'
+  | 'despacho_interno'
   | 'movido_por_otro';
 
 export interface ResultadoCrear {
@@ -133,6 +136,15 @@ export async function procesarCrear(datos: DatosJobCrear, deps: DepsCarrier): Pr
   if (!LISTOS.has(pedido.status) && !reanudar) return { accion: 'fuera_de_fase', order_id: pedido.id };
 
   const ajustes = await deps.fuente.ajustes(pedido.country_code);
+  // D-072: la ciudad se despacha con el equipo propio; nunca se crea en MasterShop. Un pedido que ya existe allá
+  // (`reanudar`) sigue su curso normal.
+  if (!reanudar && pedido.shipping_city_id && ajustes?.ciudadesInternas?.includes(pedido.shipping_city_id)) {
+    const m = await mover(deps, pedido.id, pedido.status, 'despacho_interno', ACTOR_SISTEMA, {
+      motivo: 'ciudad_despacho_interno',
+      ciudad: pedido.shipping_city_name ?? '',
+    });
+    return { accion: m === 'aplicada' ? 'despacho_interno' : m === 'movido_por_otro' ? 'movido_por_otro' : 'fuera_de_fase', order_id: pedido.id };
+  }
   if (!ajustes || ajustes.proveedor !== 'mastershop') {
     await deps.fuente.registrarEvento(pedido.id, 'alerta', ACTOR_SISTEMA, {
       motivo: 'pais_sin_transportadora',

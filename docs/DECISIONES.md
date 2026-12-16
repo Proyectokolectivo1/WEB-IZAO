@@ -511,3 +511,11 @@ Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes q
 - **Requisito del dueño:** un checkout más corto, estilo Shopify, con los logos de los medios de pago.
 - **Compacto:** el documento va dentro de «Tus datos» (sin bloque propio), los bloques tienen menos relleno y títulos más pequeños, y los métodos de pago forman una sola lista con filas; la descripción solo se abre en el método elegido.
 - **Excepción a la regla 7, aprobada por el dueño:** se muestran marcas de terceros (Visa, Mastercard, Amex, PSE, Nequi, Addi, Sistecrédito) **solo** en la lista de métodos de pago del checkout, como insignias SVG decorativas (`components/store/checkout/LogosPago.tsx`). En ningún otro lugar de la tienda se usan logos de terceros.
+
+## D-072 · Despacho interno para Medellín y su área metropolitana (2026-12-16)
+
+- **Requisito del dueño:** los pedidos de Medellín no pasan a MasterShop porque los entrega el equipo propio. Se eligió el Valle de Aburrá completo (Medellín, Bello, Itagüí, Envigado, Sabaneta, La Estrella, Caldas, Copacabana, Girardota y Barbosa) y cerrar con un solo botón «Marcar entregado».
+- **Configuración (regla 3):** `country_settings.internal_dispatch_city_ids` (uuid[] de `cities`), editable en Pagos y países › Despacho interno. Valor inicial de Colombia por código DANE.
+- **Estado nuevo `despacho_interno`:** sale de `pagado`, `abono_pagado` o `error_transportadora`; termina en `entregado` o `cancelado` (con motivo; `cancelar_pedido` devuelve el stock). Cuenta como pagado y despachado en métricas y más vendidos; en contra entrega el recaudo se reconoce al entregarse, igual que con transportadora.
+- **Dónde se decide:** en `carrier.create`, el único punto por donde un pedido entra a MasterShop (pago aprobado, abono confirmado, interruptor sin abono y «Reintentar envío»). Si la ciudad está en la lista, pasa a `despacho_interno` sin llamar a la API ni imprimir guía. Un pedido que ya existe en MasterShop sigue su curso.
+- **Panel:** «Marcar entregado» (operador y administrador, permiso `pedidos.entregar_interno`) con confirmación que recuerda el valor a cobrar en contra entrega.

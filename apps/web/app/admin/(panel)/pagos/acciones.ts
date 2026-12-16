@@ -11,6 +11,8 @@ import {
   type MetodoPago,
 } from '@/lib/admin/pagos/ajustes';
 import { guardarAjustesPaisBd, guardarMetodoBd } from '@/lib/admin/pagos/ajustes-servidor';
+import { guardarDespachoInternoBd, nombreCiudad } from '@/lib/admin/pagos/despacho-interno-servidor';
+import { ciudadesDe } from '@/lib/store/checkout-datos';
 import { esquemaWhatsappAsesor } from '@/lib/admin/pagos/whatsapp-asesor';
 import { guardarWhatsappAsesorBd } from '@/lib/admin/pagos/whatsapp-asesor-servidor';
 import { ipDelCliente } from '@/lib/auth/cabeceras';
@@ -95,4 +97,20 @@ export async function guardarWhatsappAsesor(_previo: ResultadoAccion, formData: 
   });
   if (r.ok) refrescar(pais);
   return r;
+}
+
+/** D-072: ciudades que entrega el equipo propio (sin transportadora). */
+export async function guardarDespachoInterno(pais: string, ids: string[]) {
+  const entrada = await adminDeAccion('pagos', 'pagos.gestionar');
+  if ('error' in entrada) return { ok: false as const, mensaje: entrada.error.mensaje ?? 'No tienes permiso para esta acción.' };
+  if (!esPaisAjustes(pais)) return { ok: false as const, mensaje: 'País no válido.' };
+  const r = await guardarDespachoInternoBd({ cliente: crearClienteServicio(), actor: entrada.admin.userId, ip: await ipDelCliente(), pais, ids });
+  if (r.ok) revalidatePath('/admin/pagos');
+  return r;
+}
+
+export async function ciudadesDespacho(pais: string, regionId: string) {
+  const entrada = await adminDeAccion('pagos', 'pagos.gestionar');
+  if ('error' in entrada || !esPaisAjustes(pais)) return [];
+  return ((await ciudadesDe(pais === 'CO' ? 'co' : 'ec', regionId)) ?? []).map((c) => ({ id: c.id, name: nombreCiudad(c.name) }));
 }
