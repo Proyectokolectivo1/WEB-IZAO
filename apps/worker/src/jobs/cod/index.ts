@@ -30,6 +30,8 @@ export function dependenciasCodDesdeEnv(
   recalcularMetricas?: RecalcularMetricasPedido,
   /** D-069: `carrier.create` tras confirmar un pedido sin abono. */
   encolarTransportadora?: (orderId: string) => Promise<void>,
+  /** D-075: Purchase de Meta al recibir el pedido. */
+  alRecibir?: (orderId: string) => Promise<void>,
 ): DepsCod {
   const supabaseUrl = process.env.SUPABASE_URL;
   const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -42,6 +44,7 @@ export function dependenciasCodDesdeEnv(
     whatsapp: (c) => crearClienteWhatsApp(c),
     ...(encolarTransportadora ? { encolarTransportadora } : {}),
     ...(recalcularMetricas ? { trasConfirmar: recalcularMetricas } : {}),
+    ...(alRecibir ? { alRecibir } : {}),
   };
 }
 export { ErrorReintentableCod, iniciarCod, reenviarCod } from './flujo.js';

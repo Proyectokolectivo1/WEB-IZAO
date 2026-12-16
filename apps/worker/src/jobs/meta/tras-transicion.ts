@@ -3,13 +3,13 @@
  * barrido ya llaman a un `RecalcularMetricasPedido(orderId)` cuando una transición queda aplicada
  * (`conRecalculoMetricas`); `combinarTrasTransicion` lo extiende con el encolado de `meta.capi_purchase` sin tocar cada job.
  *
- * Solo se encola cuando el pedido ya tiene `paid_at` (pago completo, financiación o abono): así el `jobId` fijo por pedido
- * nunca bloquea un envío posterior. Si el encolado falla (Redis o la base caídos) se registra y la transición no se
+ * Solo se encola cuando el pedido ya cuenta como compra (`paid_at`, o contra entrega vigente desde su creación, D-075): así
+ * el `jobId` fijo por pedido nunca bloquea un envío posterior. Si el encolado falla (Redis o la base caídos) se registra y la transición no se
  * deshace: el checkout y los pagos no dependen de Meta.
  */
 import type { Queue } from 'bullmq';
 import { crearClientePostgrest, eq, type OpcionesPostgrest } from '../postgrest.js';
-import { JOB_META_CAPI_PURCHASE, jobIdCapiCompra } from './conversiones.js';
+import { JOB_META_CAPI_PURCHASE, jobIdCapiCompra, momentoCompra } from './conversiones.js';
 
 export type TrasTransicion = (orderId: string) => Promise<void>;
 
@@ -36,8 +36,18 @@ export function encolarCapiSiPagado(cola: Pick<Queue, 'add'>, estaPagado: (order
 export function estaPagadoPostgrest(o: OpcionesPostgrest): (orderId: string) => Promise<boolean> {
   const c = crearClientePostgrest(o);
   return async (orderId) => {
-    const [f] = await c.filas('orders', `orders?id=${eq(orderId)}&select=paid_at`);
-    return typeof f?.paid_at === 'string';
+    const [f] = await c.filas('orders', `orders?id=${eq(orderId)}&select=paid_at,payment_method,status,created_at`);
+    if (!f) return false;
+    // D-075: la contra entrega vigente cuenta desde que se hace el pedido.
+    return momentoCompra(
+      {
+        pagadoEn: typeof f.paid_at === 'string' ? new Date(f.paid_at) : null,
+        metodoPago: typeof f.payment_method === 'string' ? f.payment_method : null,
+        estado: typeof f.status === 'string' ? f.status : null,
+        creadoEn: typeof f.created_at === 'string' ? new Date(f.created_at) : null,
+      },
+      new Date(),
+    ) !== null;
   };
 }
 

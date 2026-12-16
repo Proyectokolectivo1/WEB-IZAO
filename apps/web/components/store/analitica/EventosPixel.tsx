@@ -50,8 +50,9 @@ export function EventoInicioCheckout({ pais }: { pais: CodigoPais }) {
 }
 
 /**
- * `Purchase` de la página del pedido, solo cuando el pedido ya está pagado (pago completo, financiación o abono: `paid_at`).
- * Si el pago aún está pendiente espera: la página se refresca sola (`RefrescarEstado`) y al llegar `pagado` se dispara.
+ * `Purchase` de la página del pedido cuando ya cuenta como compra: pagado (pago completo, financiación o abono: `paid_at`) o
+ * contra entrega vigente desde que se hace (D-075). Si el pago aún está pendiente espera: la página se refresca sola
+ * (`RefrescarEstado`) y al llegar `pagado` se dispara.
  * Una vez por pedido (marca en el navegador) y con el mismo `eventID` que envía el servidor.
  */
 export function EventoCompra({ pais, pagado, compra }: { pais: CodigoPais; pagado: boolean; compra: DatosCompra }) {

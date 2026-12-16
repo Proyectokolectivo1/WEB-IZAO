@@ -531,3 +531,9 @@ Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes q
 - **Dato:** `country_settings.storefront_visible` (por defecto `true`; la base impide ocultar Colombia). Se edita en Pagos y países › Tienda › «Visible en la tienda». Ecuador queda oculto desde hoy.
 - **Efecto con el país oculto:** sale del selector de sede, del botón de país del encabezado y del menú móvil, de «Cambiar país» del pie, de los `hreflang`, de `sitemap.xml` y `robots.txt` (su sitemap da 404); `/` y `/cambiar-pais` no llevan a él; cualquier ruta `/ec/...` redirige a `/co`; `POST /api/checkout` responde `UNAVAILABLE` para ese país. Con un solo país visible no se muestra la ventana de sede.
 - **Lo que no cambia:** el panel (productos, precios, ajustes y pedidos de Ecuador) sigue funcionando para preparar el lanzamiento. Lectura con caché de 60 s; si falla, se muestran todos los países.
+
+## D-075 — La contra entrega cuenta como compra para Meta al hacer el pedido (2026-12-16)
+
+- **Contexto:** con el asesor confirmando cada pedido (abono 0), el `Purchase` solo salía por la API de Conversiones cuando el asesor lo confirmaba en el panel, horas después y nunca desde el navegador. Meta reportaba pocas compras («Agrega los eventos que faltan: Purchase») y baja cobertura del Pixel por la API (además, el token de CAPI estuvo inválido hasta el 16-dic).
+- **Decisión (dueño):** el pedido de contra entrega vigente cuenta como compra desde que se hace: el navegador dispara el `Purchase` en la página del pedido y `cod.iniciar` encola `meta.capi_purchase` con `event_time` = creación y el mismo `event_id` (`purchase_{número}`), así Meta deduplica. Si el asesor lo rechaza después, la compra ya contó.
+- **Sin cambio:** pago completo y financiación siguen contando al aprobarse el pago; sin consentimiento de marketing no se envía nada (opt-in estricto, §23.2). Si la creación tiene más de 6 días (límite de Meta), se usa la fecha del pago.

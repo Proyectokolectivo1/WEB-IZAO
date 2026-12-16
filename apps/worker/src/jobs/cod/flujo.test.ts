@@ -110,6 +110,14 @@ describe('cod.iniciar con el abono apagado (D-069)', () => {
     expect(encolados).toHaveLength(1);
   });
 
+  it('D-075: avisa al recibir el pedido (Purchase de Meta) aunque falle, y no al repetir', async () => {
+    const s = escenario({});
+    const recibidos: string[] = [];
+    const deps = { ...s.deps, alRecibir: async (id: string) => { recibidos.push(id); throw new Error('redis'); } };
+    expect((await iniciarCod(ORDER, deps)).accion).toBe('enviado');
+    expect(recibidos).toEqual([ORDER]);
+  });
+
   it('sin stock: alerta y sigue el camino del asesor (mensaje de WhatsApp)', async () => {
     const s = escenario({ sinAbono: true, rpcSinAbono: 'sin_stock' });
     expect((await iniciarCod(ORDER, s.deps)).accion).toBe('enviado');

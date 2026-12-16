@@ -22,7 +22,7 @@ export function crearFuenteConversionesPostgrest(o: OpcionesPostgrest): FuenteCo
     async pedido(orderId) {
       const [f] = await c.filas(
         'orders',
-        `orders?id=${eq(orderId)}&select=number,country_code,paid_at,total_customer,contact_email,contact_phone_e164,marketing_consent,contact_first_name,contact_last_name,shipping_city_name,meta_user_data`,
+        `orders?id=${eq(orderId)}&select=number,country_code,paid_at,payment_method,status,created_at,total_customer,contact_email,contact_phone_e164,marketing_consent,contact_first_name,contact_last_name,shipping_city_name,meta_user_data`,
       );
       if (!f) return null;
       const pais = f.country_code === 'CO' || f.country_code === 'EC' ? (f.country_code as CountryCode) : null;
@@ -34,6 +34,9 @@ export function crearFuenteConversionesPostgrest(o: OpcionesPostgrest): FuenteCo
         numero,
         pais,
         pagadoEn: typeof f.paid_at === 'string' ? new Date(f.paid_at) : null,
+        metodoPago: txt(f.payment_method),
+        estado: txt(f.status),
+        creadoEn: typeof f.created_at === 'string' ? new Date(f.created_at) : null,
         total: fromDbAmount(f.total_customer as string | number),
         correo: txt(f.contact_email),
         telefono: txt(f.contact_phone_e164),
