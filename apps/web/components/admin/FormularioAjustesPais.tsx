@@ -70,6 +70,7 @@ export function FormularioAjustesPais({
           etiqueta={`Abono (${unidad})`}
           inputMode="decimal"
           defaultValue={inicial.cod_deposit_amount}
+          ayuda="Escribe 0 si no se cobra abono: el asesor igual confirma por WhatsApp y la tienda no muestra la línea del abono."
           error={errores.cod_deposit_amount}
         />
         <CampoTexto

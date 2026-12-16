@@ -17,16 +17,19 @@ interface Props {
   whatsappAsesor: string | null;
   /** Valor de la fila «Envío» que define el panel (espacio `valor_envio`). */
   valorEnvio?: string;
+  /** D-073: el país confirma la contra entrega con un asesor (interruptor del abono encendido), aunque el abono sea 0. */
+  codConAsesor?: boolean;
 }
 
 /** Página de estado del pedido (`/{pais}/pedido/{public_token}`, §10.2): sin sesión, con línea de tiempo y pago pendiente. */
-export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio }: Props) {
+export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio, codConAsesor = true }: Props) {
   const pais = pedido.pais;
   const precio = (v: string | bigint) => formatearPrecio(v, pais);
   const fecha = (iso: string | null) => (iso ? formatearFecha(iso, pais, { dateStyle: 'long', timeStyle: 'short' }) : null);
   const esContraEntrega = pedido.metodo === 'cod';
-  // D-069: contra entrega sin abono (abono 0 desde el checkout) se confirma sola; mientras tanto no se habla de asesor.
-  const sinAbono = esContraEntrega && pedido.estado === 'esperando_abono' && BigInt(pedido.abono) === 0n;
+  // D-069: con el abono apagado en el país el pedido se confirma solo; mientras tanto no se habla de asesor. Con el
+  // asesor (D-073: abono encendido aunque sea 0) se muestra el texto de siempre.
+  const sinAbono = esContraEntrega && pedido.estado === 'esperando_abono' && BigInt(pedido.abono) === 0n && !codConAsesor;
   const titulo = sinAbono ? TC.pedido.codSinAbono.titulo : (TC.pedido.titulos[pedido.estado] ?? TC.pedido.titulos.pendiente_pago);
   const texto = sinAbono ? TC.pedido.codSinAbono.texto : (TC.pedido.textos[pedido.estado] ?? '');
 

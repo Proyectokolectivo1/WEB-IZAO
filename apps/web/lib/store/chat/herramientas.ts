@@ -42,7 +42,7 @@ export interface DepsHerramientas {
   envio(): Promise<{ valor: string; nota: string }>;
   metodos(): Promise<{
     metodos: { nombre: string; descripcion: string | null; tipo: string }[];
-    contraEntrega: { habilitada: boolean; abono: string | null; minimoRecaudo: string };
+    contraEntrega: { habilitada: boolean; abono: string | null; conAsesor?: boolean; minimoRecaudo: string };
     recargoFinanciacion: Record<string, string>;
   }>;
   pedido(numero: string, celularE164: string): Promise<{ estado: string; guia: { transportadora: string | null; codigo: string | null; url: string | null } | null } | null>;
@@ -225,7 +225,9 @@ export async function ejecutarHerramienta(deps: DepsHerramientas, nombre: string
               contra_entrega: m.contraEntrega.habilitada
                 ? m.contraEntrega.abono
                   ? { abono_para_confirmar: m.contraEntrega.abono, minimo_a_recaudar: m.contraEntrega.minimoRecaudo, explicacion: 'Un asesor escribe por WhatsApp para confirmar el envío y acordar el abono; el resto se paga al recibir.' }
-                  : { minimo_a_recaudar: m.contraEntrega.minimoRecaudo, explicacion: 'No requiere abono: el pedido se confirma al comprar y se paga completo al recibir.' }
+                  : m.contraEntrega.conAsesor
+                    ? { minimo_a_recaudar: m.contraEntrega.minimoRecaudo, explicacion: 'No requiere abono: un asesor escribe por WhatsApp para confirmar el envío y se paga completo al recibir.' }
+                    : { minimo_a_recaudar: m.contraEntrega.minimoRecaudo, explicacion: 'No requiere abono: el pedido se confirma al comprar y se paga completo al recibir.' }
                 : 'No disponible en este país.',
               metodos: m.metodos.map((x) => dato(x.nombre, 60)).filter(Boolean),
             },

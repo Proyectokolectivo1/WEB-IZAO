@@ -631,13 +631,15 @@ describe('pricing: contra entrega y métodos', () => {
     expect(metodo(r, 'cod')).toEqual({ method: 'cod', available: false, reason: 'COD_DISABLED' });
   });
 
-  it('contra entrega sin abono configurado → COD_NOT_CONFIGURED', () => {
+  it('D-073: abono en 0 con el asesor: contra entrega disponible, abono 0 y recauda el total', () => {
     const r = calc({
       countrySettings: { ...CO, cod_deposit_amount: 0n },
       items: [item(90_000n)],
       paymentMethod: 'cod',
     });
-    expect(metodo(r, 'cod')?.reason).toBe('COD_NOT_CONFIGURED');
+    expect(metodo(r, 'cod')?.available).toBe(true);
+    expect(r.cod_deposit).toBe(0n);
+    expect(r.cod_collect).toBe(90_000n);
   });
 
   it('abono apagado en el país: abono 0, recauda el total y no exige monto de abono', () => {

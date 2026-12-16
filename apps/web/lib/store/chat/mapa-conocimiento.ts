@@ -23,7 +23,7 @@ export interface DatosMapa {
   /** Rango de precios del catálogo ya formateado en la moneda del país (o `null` si no hay productos). */
   rangoPrecios: { min: string; max: string } | null;
   metodosPago: { nombre: string; descripcion: string | null }[];
-  contraEntrega: { habilitada: boolean; abono: string | null; minimoRecaudo: string };
+  contraEntrega: { habilitada: boolean; abono: string | null; conAsesor?: boolean; minimoRecaudo: string };
   /** Pct de recargo por proveedor de financiación (`{ addi: '10' }`); vacío si no hay. */
   recargoFinanciacion: Record<string, string>;
   /** Valor y nota de envío que muestra la tienda (panel). */
@@ -85,7 +85,9 @@ export function renderizarMapa(d: DatosMapa): string {
     l.push(
       d.contraEntrega.abono
         ? `- Contra entrega: sí, un asesor confirma el envío por WhatsApp y acuerda el abono (referencia ${d.contraEntrega.abono}); el resto al recibir.`
-        : '- Contra entrega: sí, sin abono; el pedido se confirma al comprar y se paga completo al recibir.',
+        : d.contraEntrega.conAsesor
+          ? '- Contra entrega: sí, sin abono; un asesor confirma el envío por WhatsApp y se paga completo al recibir.'
+          : '- Contra entrega: sí, sin abono; el pedido se confirma al comprar y se paga completo al recibir.',
     );
   }
   else l.push('- Contra entrega: no disponible en este país.');
