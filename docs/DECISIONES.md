@@ -505,3 +505,9 @@ Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes q
 - **Dinero (regla 2):** el servidor recalcula con `calcularPrecios` usando los precios vigentes y el mismo código de descuento, evaluado a la fecha del pedido y sin contar su propio uso. Si el código ya no aplica, no se edita. El abono registrado no cambia; lo nuevo va al recaudo, que debe quedar mayor que cero y por encima del mínimo del país.
 - **Base:** `editar_pedido_panel(p jsonb)` hace todo en una transacción: control optimista por `updated_at`, devuelve la reserva o el stock anterior, valida existencias, reserva o descuenta lo nuevo, revalida la aritmética de los totales y ajusta `discount_redemptions.amount`.
 - **Reenvío:** «Reintentar envío a MasterShop» pide confirmación mostrando total y recaudo antes de enviar.
+
+## D-071 · Checkout compacto con logos de medios de pago (2026-12-16)
+
+- **Requisito del dueño:** un checkout más corto, estilo Shopify, con los logos de los medios de pago.
+- **Compacto:** el documento va dentro de «Tus datos» (sin bloque propio), los bloques tienen menos relleno y títulos más pequeños, y los métodos de pago forman una sola lista con filas; la descripción solo se abre en el método elegido.
+- **Excepción a la regla 7, aprobada por el dueño:** se muestran marcas de terceros (Visa, Mastercard, Amex, PSE, Nequi, Addi, Sistecrédito) **solo** en la lista de métodos de pago del checkout, como insignias SVG decorativas (`components/store/checkout/LogosPago.tsx`). En ningún otro lugar de la tienda se usan logos de terceros.

@@ -21,9 +21,9 @@ export default async function PaginaCheckout({ params }: Props) {
   if (!esPais(pais)) notFound();
   const config = await configCheckout(pais);
   return (
-    <div className="mx-auto w-full max-w-[96rem] px-4 pb-24 pt-10 sm:px-8 lg:pt-16">
-      <header className="pb-8">
-        <h1 className="text-4xl md:text-5xl">{TC.checkout.titulo}</h1>
+    <div className="mx-auto w-full max-w-[96rem] px-4 pb-16 pt-6 sm:px-8 lg:pt-10">
+      <header className="pb-5">
+        <h1 className="text-3xl md:text-4xl">{TC.checkout.titulo}</h1>
       </header>
       <EventoInicioCheckout pais={pais} />
       <ScriptBolsoVacio />
