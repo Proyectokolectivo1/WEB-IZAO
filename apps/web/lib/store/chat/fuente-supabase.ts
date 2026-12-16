@@ -278,7 +278,7 @@ export function herramientasDePais(pais: CodigoPais): DepsHerramientas {
       const c = await configCheckout(pais);
       return {
         metodos: c.metodos.map((m) => ({ nombre: m.nombre, descripcion: m.descripcion, tipo: m.method })),
-        contraEntrega: { habilitada: c.codHabilitado, abono: c.codConAbono ? formatearPrecio(c.codAbono, pais) : null, minimoRecaudo: formatearPrecio(c.codMinimoRecaudo, pais) },
+        contraEntrega: { habilitada: c.codHabilitado, abono: c.codConAbono && BigInt(c.codAbono) > 0n ? formatearPrecio(c.codAbono, pais) : null, conAsesor: c.codConAbono, minimoRecaudo: formatearPrecio(c.codMinimoRecaudo, pais) },
         recargoFinanciacion: c.recargoFinanciacion,
       };
     },
@@ -384,7 +384,7 @@ const leerDatosMapa = unstable_cache(
       colecciones: (home?.colecciones ?? []).map((c) => c.name),
       rangoPrecios: opciones.precioMax > 0 ? { min: formatearPrecio(opciones.precioMin, pais), max: formatearPrecio(opciones.precioMax, pais) } : null,
       metodosPago: config.metodos.map((m) => ({ nombre: m.nombre, descripcion: m.descripcion })),
-      contraEntrega: { habilitada: config.codHabilitado, abono: config.codConAbono ? formatearPrecio(config.codAbono, pais) : null, minimoRecaudo: formatearPrecio(config.codMinimoRecaudo, pais) },
+      contraEntrega: { habilitada: config.codHabilitado, abono: config.codConAbono && BigInt(config.codAbono) > 0n ? formatearPrecio(config.codAbono, pais) : null, conAsesor: config.codConAbono, minimoRecaudo: formatearPrecio(config.codMinimoRecaudo, pais) },
       recargoFinanciacion: config.recargoFinanciacion,
       envio: { valor: envio.valor, nota: envio.nota },
       paginasPublicadas: [...new Set(paginas.map((p) => p.kind))].filter((k): k is DatosMapa['paginasPublicadas'][number] => k !== 'general'),

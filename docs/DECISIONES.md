@@ -519,3 +519,8 @@ Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes q
 - **Estado nuevo `despacho_interno`:** sale de `pagado`, `abono_pagado` o `error_transportadora`; termina en `entregado` o `cancelado` (con motivo; `cancelar_pedido` devuelve el stock). Cuenta como pagado y despachado en métricas y más vendidos; en contra entrega el recaudo se reconoce al entregarse, igual que con transportadora.
 - **Dónde se decide:** en `carrier.create`, el único punto por donde un pedido entra a MasterShop (pago aprobado, abono confirmado, interruptor sin abono y «Reintentar envío»). Si la ciudad está en la lista, pasa a `despacho_interno` sin llamar a la API ni imprimir guía. Un pedido que ya existe en MasterShop sigue su curso.
 - **Panel:** «Marcar entregado» (operador y administrador, permiso `pedidos.entregar_interno`) con confirmación que recuerda el valor a cobrar en contra entrega.
+
+## D-073 · Contra entrega con asesor y abono en 0 (2026-12-16)
+
+- **Requisito del dueño:** la línea «Abono (lo acuerdas con tu asesor)» solo se muestra si hay un valor de abono configurado; el flujo con asesor por WhatsApp sigue igual aunque no se cobre abono.
+- **Cambio:** el motor de precios ya no marca la contra entrega como `COD_NOT_CONFIGURED` cuando el abono está encendido y vale 0: el pedido se crea con abono 0 y recaudo igual al total. Checkout, resumen y página del pedido ya ocultan la fila con abono 0; la página del pedido conserva el texto del asesor (no el de D-069) e Iza deja de mencionar un abono de referencia.

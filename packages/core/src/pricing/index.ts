@@ -432,8 +432,8 @@ function computeFor(
     codDeposit = conAbono ? cs.cod_deposit_amount : 0n;
     codCollect = total - codDeposit;
     if (!cs.cod_enabled) unavailable ??= 'COD_DISABLED';
-    else if (conAbono && codDeposit <= 0n) unavailable ??= 'COD_NOT_CONFIGURED';
-    else if (codCollect < 0n || codCollect < cs.cod_min_collect_amount) {
+    // D-073: abono 0 con el interruptor encendido es válido: el asesor confirma por WhatsApp sin cobrar abono.
+    else if (codCollect <= 0n || codCollect < cs.cod_min_collect_amount) {
       unavailable ??= 'COD_BELOW_MINIMUM';
     }
   }
