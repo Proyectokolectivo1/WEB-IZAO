@@ -44,6 +44,26 @@ export function FormularioAjustesPais({
           Contra entrega habilitada en este país
         </label>
         {errores.cod_enabled ? <p className="adm-error-campo">{errores.cod_enabled}</p> : null}
+        <CampoSelect
+          id="cod_deposit_required"
+          name="cod_deposit_required"
+          etiqueta="Abono antes del envío"
+          defaultValue={inicial.cod_deposit_required ? 'si' : 'no'}
+          opciones={[
+            { valor: 'si', etiqueta: 'Encendido: un asesor acuerda el abono por WhatsApp' },
+            { valor: 'no', etiqueta: 'Apagado: el pedido pasa directo a MasterShop' },
+          ]}
+          ayuda="Apagado, el cliente paga todo al recibir: el pedido se confirma solo, sin mensaje de WhatsApp ni asesor."
+          error={errores.cod_deposit_required}
+        />
+        <CampoTexto
+          id="cod_checkout_button_label"
+          name="cod_checkout_button_label"
+          etiqueta="Texto del botón de compra con contra entrega"
+          defaultValue={inicial.cod_checkout_button_label}
+          ayuda="Déjalo vacío para usar el de siempre: «Confirmar pedido contra entrega» con abono o «Comprar ahora y pagar al recibir» sin abono. Máximo 60 caracteres."
+          error={errores.cod_checkout_button_label}
+        />
         <CampoTexto
           id="cod_deposit_amount"
           name="cod_deposit_amount"

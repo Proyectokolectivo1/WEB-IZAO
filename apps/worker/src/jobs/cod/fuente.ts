@@ -92,6 +92,13 @@ export interface FuenteCod {
   registrarAlerta(orderId: string, motivo: string, payload: Record<string, string | null>): Promise<void>;
   /** `country_settings.cod_resend_max` (reenvíos manuales del cobro); `null` si no está configurado. */
   topeReenvios(pais: CountryCode): Promise<number | null>;
+  /** `country_settings.cod_deposit_required` (D-069). Columna ausente o fila sin dato → `true` (comportamiento D-064). */
+  abonoRequerido(pais: CountryCode): Promise<boolean>;
+  /**
+   * D-069: confirma el pedido sin abono con la RPC atómica `confirmar_abono_manual` (abono 0). Devuelve el motivo de la
+   * RPC cuando no confirma (`estado_cambiado`, `sin_stock`, `pago_ya_registrado`…).
+   */
+  confirmarSinAbono(orderId: string): Promise<{ ok: true } | { ok: false; motivo: string }>;
 }
 
 /** Fila de `pedidos_por_vencer` (izao-db): reserva vencida y el estado al que debe pasar. */

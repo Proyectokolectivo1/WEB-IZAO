@@ -69,7 +69,7 @@ export function MetodosPago({ config, resumen, valor, error, onElegir, precio }:
                 <span className="font-semibold">{m.nombre}</span>
                 {m.descripcion ? <span className="text-[0.9375rem] text-ink/80">{m.descripcion}</span> : null}
                 {pct ? <span className="text-[0.875rem] text-ink/80">{TC.resumen.recargo(pct)}</span> : null}
-                {m.method === 'cod' && disponible ? (
+                {m.method === 'cod' && disponible && config.codConAbono && BigInt(config.codAbono) > 0n ? (
                   <span className="text-[0.875rem] text-ink/80">
                     {TC.resumen.abono}: {precio(config.codAbono)}
                   </span>

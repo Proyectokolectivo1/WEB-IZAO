@@ -129,6 +129,10 @@ export function entero(etiqueta: string, min: number, max: number) {
 
 export type AjustesPais = {
   cod_enabled: boolean;
+  /** Interruptor del abono (D-069). `undefined` = el formulario no lo envió: no se toca. */
+  cod_deposit_required?: boolean;
+  /** Texto del botón del checkout con contra entrega; `null` = el de por defecto. `undefined` = no se toca. */
+  cod_checkout_button_label?: string | null;
   cod_deposit_amount: bigint;
   cod_min_collect_amount: bigint;
   cod_link_ttl_hours: number;
@@ -173,6 +177,8 @@ export function esquemaAjustesPais(pais: PaisAjustes) {
   return z
     .object({
       cod_enabled: z.string().optional(),
+      cod_deposit_required: z.enum(['si', 'no'], { message: 'Elige si se pide abono.' }).optional(),
+      cod_checkout_button_label: z.string().trim().max(60, 'El texto del botón admite máximo 60 caracteres.').optional(),
       cod_deposit_amount: montoOpcional(moneda, 'El abono', true),
       cod_min_collect_amount: montoOpcional(moneda, 'El recaudo mínimo', true),
       cod_link_ttl_hours: entero('La vigencia del link', 1, 168),
@@ -221,6 +227,8 @@ export function esquemaAjustesPais(pais: PaisAjustes) {
       const fx = d.fx_rate_to_cop.trim().replace(',', '.');
       return {
         cod_enabled: d.cod_enabled === 'on',
+        ...(d.cod_deposit_required === undefined ? {} : { cod_deposit_required: d.cod_deposit_required === 'si' }),
+        ...(d.cod_checkout_button_label === undefined ? {} : { cod_checkout_button_label: d.cod_checkout_button_label === '' ? null : d.cod_checkout_button_label }),
         cod_deposit_amount: d.cod_deposit_amount ?? 0n,
         cod_min_collect_amount: d.cod_min_collect_amount ?? 0n,
         cod_link_ttl_hours: d.cod_link_ttl_hours,

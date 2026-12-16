@@ -258,6 +258,23 @@ export function crearFuenteCodPostgrest(o: OpcionesPostgrest): FuenteCod & Fuent
         throw e;
       }
     },
+    async abonoRequerido(pais) {
+      try {
+        const [f] = await filas('country_settings', `country_settings?country_code=${eq(pais)}&select=cod_deposit_required`);
+        return f?.cod_deposit_required !== false;
+      } catch (e) {
+        if (e instanceof ErrorPostgrest && e.codigo === '42703') return true;
+        throw e;
+      }
+    },
+    async confirmarSinAbono(orderId) {
+      const r = (await pedir('confirmar_abono_manual', 'rpc/confirmar_abono_manual', {
+        method: 'POST',
+        body: JSON.stringify({ p: { order_id: orderId, abono: '0', actor: 'system:sin_abono', referencia: null } }),
+      })) as { ok?: unknown; motivo?: unknown } | null;
+      if (r?.ok === true) return { ok: true };
+      return { ok: false, motivo: typeof r?.motivo === 'string' ? r.motivo : 'desconocido' };
+    },
 
     async pedidosPorVencer(ahora, limite) {
       const r = (await pedir('pedidos_por_vencer', 'rpc/pedidos_por_vencer', {

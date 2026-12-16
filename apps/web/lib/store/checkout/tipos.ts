@@ -38,6 +38,10 @@ export interface ConfigCheckout {
   /** Unidad menor, texto entero. */
   codAbono: string;
   codMinimoRecaudo: string;
+  /** Interruptor del abono (`cod_deposit_required`, D-069): `false` = contra entrega sin abono, pasa directo. */
+  codConAbono: boolean;
+  /** Texto del botón con contra entrega configurado en el panel; `null` = texto por defecto. */
+  codTextoBoton: string | null;
   /** `financing_surcharge_pct` tal como llega del jsonb, en texto decimal (`"10"`). */
   recargoFinanciacion: Record<string, string>;
   metodos: MetodoActivo[];

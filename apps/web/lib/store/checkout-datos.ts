@@ -85,7 +85,7 @@ const leerConfigSupabase = unstable_cache(
     const [cs, pm, rg] = await Promise.all([
       db
         .from('country_settings')
-        .select('cod_enabled,cod_deposit_amount,cod_min_collect_amount,financing_surcharge_pct')
+        .select('cod_enabled,cod_deposit_amount,cod_min_collect_amount,financing_surcharge_pct,cod_deposit_required,cod_checkout_button_label')
         .eq('country_code', upper(pais))
         .maybeSingle(),
       db
@@ -118,6 +118,8 @@ const leerConfigSupabase = unstable_cache(
       codHabilitado,
       codAbono: entero(ajustes.cod_deposit_amount),
       codMinimoRecaudo: entero(ajustes.cod_min_collect_amount),
+      codConAbono: ajustes.cod_deposit_required !== false,
+      codTextoBoton: texto(ajustes.cod_checkout_button_label),
       recargoFinanciacion: recargo,
       metodos,
       regiones,
@@ -158,6 +160,8 @@ function configEjemplo(pais: CodigoPais): Omit<ConfigCheckout, 'terminos' | 'dat
     codHabilitado: co,
     codAbono: co ? '10000' : '0',
     codMinimoRecaudo: co ? '20000' : '0',
+    codConAbono: true,
+    codTextoBoton: null,
     recargoFinanciacion: { addi: '10', sistecredito: '10' },
     metodos: co
       ? [

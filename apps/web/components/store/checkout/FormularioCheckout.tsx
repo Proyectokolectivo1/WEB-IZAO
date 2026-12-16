@@ -730,14 +730,14 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
               <span className="etiqueta">{TC.resumen.total}</span>
               <span className="font-display text-3xl tabular-nums">{totalTexto}</span>
             </p>
-            {esContraEntrega ? (
+            {esContraEntrega && BigInt(resumen.abono) > 0n ? (
               <p className="flex items-baseline justify-between gap-4 text-[0.9375rem]">
                 <span>{TC.resumen.abono}</span>
                 <span className="tabular-nums">{precio(resumen.abono)}</span>
               </p>
             ) : null}
             <Button type="submit" tamano="lg" bloque disabled={enviando || sinMetodoDisponible || (config.metodos.length > 0 && !valores.metodo)} aria-busy={enviando}>
-              {enviando ? TC.checkout.boton.enviando : textoBotonPago(metodoElegido)}
+              {enviando ? TC.checkout.boton.enviando : textoBotonPago(metodoElegido, { conAbono: config.codConAbono, texto: config.codTextoBoton })}
             </Button>
             <p className="flex items-center gap-2 text-[0.875rem] text-ink/80">
               <Icono nombre="escudo" tamano={16} />

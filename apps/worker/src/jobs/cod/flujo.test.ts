@@ -16,7 +16,7 @@ const WA: CredencialesWhatsApp = {
   versionGraph: 'v26.0',
 };
 
-function escenario(o: { pedido?: Partial<PedidoCod>; sinPlantillas?: boolean; plantillaVieja?: boolean; sinWa?: boolean; ahora?: Date; tope?: number | null } = {}) {
+function escenario(o: { pedido?: Partial<PedidoCod>; sinPlantillas?: boolean; plantillaVieja?: boolean; sinWa?: boolean; ahora?: Date; tope?: number | null; sinAbono?: boolean; rpcSinAbono?: string } = {}) {
   const pedido: PedidoCod = {
     id: ORDER,
     number: 'IZ-CO-000123',
@@ -81,11 +81,48 @@ function escenario(o: { pedido?: Partial<PedidoCod>; sinPlantillas?: boolean; pl
       r.alertas.push(motivo);
     },
     topeReenvios: async () => (o.tope === undefined ? 2 : o.tope),
+    abonoRequerido: async () => !o.sinAbono,
+    confirmarSinAbono: async () => {
+      if (o.rpcSinAbono) return { ok: false, motivo: o.rpcSinAbono };
+      if (pedido.status !== 'esperando_abono') return { ok: false, motivo: 'estado_cambiado' };
+      pedido.status = 'abono_pagado';
+      pedido.cod_deposit_amount = 0n;
+      return { ok: true };
+    },
   };
   const ahora = o.ahora ?? new Date(CREADO.getTime() + 5_000);
   const deps = { fuente, whatsapp: () => wa, ahora: () => ahora };
   return { pedido, mensajes, r, wa, deps };
 }
+
+describe('cod.iniciar con el abono apagado (D-069)', () => {
+  it('confirma sin abono, encola la transportadora y no envía WhatsApp; repetir no hace nada', async () => {
+    const s = escenario({ sinAbono: true });
+    const encolados: string[] = [];
+    const tras: string[] = [];
+    const deps = { ...s.deps, encolarTransportadora: async (id: string) => void encolados.push(id), trasConfirmar: async (id: string) => void tras.push(id) };
+    expect((await iniciarCod(ORDER, deps)).accion).toBe('confirmado_sin_abono');
+    expect(s.pedido.status).toBe('abono_pagado');
+    expect(encolados).toEqual([ORDER]);
+    expect(tras).toEqual([ORDER]);
+    expect(s.wa.enviados).toHaveLength(0);
+    expect((await iniciarCod(ORDER, deps)).accion).toBe('omitido');
+    expect(encolados).toHaveLength(1);
+  });
+
+  it('sin stock: alerta y sigue el camino del asesor (mensaje de WhatsApp)', async () => {
+    const s = escenario({ sinAbono: true, rpcSinAbono: 'sin_stock' });
+    expect((await iniciarCod(ORDER, s.deps)).accion).toBe('enviado');
+    expect(s.r.alertas).toEqual(['sin_abono_no_confirmado']);
+  });
+
+  it('si no se puede encolar la transportadora queda confirmado con alerta', async () => {
+    const s = escenario({ sinAbono: true });
+    const deps = { ...s.deps, encolarTransportadora: async () => { throw new Error('redis'); } };
+    expect((await iniciarCod(ORDER, deps)).accion).toBe('confirmado_sin_abono');
+    expect(s.r.alertas).toEqual(['transportadora_no_encolada']);
+  });
+});
 
 describe('cod.iniciar: solo el mensaje de confirmación (D-064)', () => {
   it('envía una vez el texto con el nombre; repetir no reenvía', async () => {
