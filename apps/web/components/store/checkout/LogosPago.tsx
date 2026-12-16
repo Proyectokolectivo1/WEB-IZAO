@@ -4,6 +4,7 @@
  * insignias sencillas dibujadas en SVG, decorativas (`aria-hidden`): el nombre del método ya está en el texto.
  */
 import type { MetodoCheckout } from '@/lib/store/checkout/tipos';
+import { LOGO_SISTECREDITO } from './logo-sistecredito';
 
 const CAJA = 'inline-flex h-6 w-10 shrink-0 items-center justify-center rounded-[4px] border';
 const BLANCO = { backgroundColor: '#fff', borderColor: 'rgba(0,0,0,0.12)' };
@@ -101,7 +102,12 @@ export function LogosPago({ metodo }: { metodo: MetodoCheckout }) {
     case 'addi':
       return <Insignia texto="addi" fondo="#0045FF" color="#fff" ancho="w-12" />;
     case 'sistecredito':
-      return <Insignia texto="Sistecrédito" fondo="#FFD400" color="#1B1B1B" ancho="w-[5.5rem]" />;
+      // Logo real de la marca (azul y verde) sobre blanco; el amarillo anterior no coincidía con Sistecrédito.
+      return (
+        <span className="inline-flex h-6 shrink-0 items-center rounded-[4px] border px-1.5" style={BLANCO} aria-hidden="true">
+          <img src={LOGO_SISTECREDITO} alt="" width={93} height={12} className="block h-3 w-auto" />
+        </span>
+      );
     default:
       return null;
   }
