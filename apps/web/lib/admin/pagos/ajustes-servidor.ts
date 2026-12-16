@@ -26,13 +26,15 @@ type Ctx = { cliente: Cliente; actor: string; ip: string | null };
 export type ResultadoAjustes = ResultadoAccion & { errores?: ErroresCampo };
 
 const COLUMNAS_PAIS =
-  'country_code, cod_enabled, cod_deposit_amount, cod_min_collect_amount, cod_link_ttl_hours, cod_reminder_offsets_minutes, cod_quiet_hours_start, cod_quiet_hours_end, cod_resend_max, financing_surcharge_pct, pending_payment_ttl_minutes, manual_order_ttl_hours, fx_rate_to_cop, carrier_provider, carrier_auto_confirm, carrier_discount_mode, carrier_wallet_low_balance, carrier_wallet_balance, carrier_wallet_balance_at, auto_print_max_shipping_rate, updated_at';
+  'country_code, cod_enabled, cod_deposit_required, cod_checkout_button_label, cod_deposit_amount, cod_min_collect_amount, cod_link_ttl_hours, cod_reminder_offsets_minutes, cod_quiet_hours_start, cod_quiet_hours_end, cod_resend_max, financing_surcharge_pct, pending_payment_ttl_minutes, manual_order_ttl_hours, fx_rate_to_cop, carrier_provider, carrier_auto_confirm, carrier_discount_mode, carrier_wallet_low_balance, carrier_wallet_balance, carrier_wallet_balance_at, auto_print_max_shipping_rate, updated_at';
 const COLUMNAS_METODO =
   'country_code, method, is_enabled, sort_order, display_name, description, fee_pct, fee_fixed, fee_tax_pct, updated_at';
 
 /** Valores del formulario del país, todo como texto (lo que se ve y se edita). */
 export type FormularioPais = {
   cod_enabled: boolean;
+  cod_deposit_required: boolean;
+  cod_checkout_button_label: string;
   cod_deposit_amount: string;
   cod_min_collect_amount: string;
   cod_link_ttl_hours: string;
@@ -84,6 +86,8 @@ export function aFormularioPais(f: Fila, pais: PaisAjustes, sinVinculo = 0): For
   const moneda = MONEDA_PAIS[pais];
   return {
     cod_enabled: f.cod_enabled === true,
+    cod_deposit_required: f.cod_deposit_required !== false,
+    cod_checkout_button_label: txt(f.cod_checkout_button_label),
     cod_deposit_amount: montoATexto(f.cod_deposit_amount, moneda),
     cod_min_collect_amount: montoATexto(f.cod_min_collect_amount, moneda),
     cod_link_ttl_hours: txt(f.cod_link_ttl_hours),
@@ -239,6 +243,8 @@ export async function guardarAjustesPaisBd(args: Ctx & { pais: PaisAjustes; dato
 
   const nuevo = {
     cod_enabled: datos.cod_enabled,
+    ...(datos.cod_deposit_required === undefined ? {} : { cod_deposit_required: datos.cod_deposit_required }),
+    ...(datos.cod_checkout_button_label === undefined ? {} : { cod_checkout_button_label: datos.cod_checkout_button_label }),
     cod_deposit_amount: datos.cod_deposit_amount.toString(),
     cod_min_collect_amount: datos.cod_min_collect_amount.toString(),
     cod_link_ttl_hours: datos.cod_link_ttl_hours,

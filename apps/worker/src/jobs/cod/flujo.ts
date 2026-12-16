@@ -29,9 +29,13 @@ export interface DepsCod {
   fuente: FuenteCod;
   whatsapp: (c: CredencialesWhatsApp) => ClienteWhatsApp;
   ahora?: () => Date;
+  /** D-069: encola `carrier.create` tras confirmar sin abono. Sin él, el pedido confirmado queda para «Reintentar». */
+  encolarTransportadora?: (orderId: string) => Promise<void>;
+  /** Tras confirmar sin abono (la transición la aplica la RPC): métricas y Purchase de Meta. */
+  trasConfirmar?: (orderId: string) => Promise<void>;
 }
 
-export type AccionCod = 'omitido' | 'pedido_no_encontrado' | 'enviado' | 'ya_enviado' | 'no_enviado' | 'reprogramado' | 'tope_alcanzado';
+export type AccionCod = 'omitido' | 'pedido_no_encontrado' | 'confirmado_sin_abono' | 'enviado' | 'ya_enviado' | 'no_enviado' | 'reprogramado' | 'tope_alcanzado';
 
 export interface ResultadoCod {
   accion: AccionCod;
@@ -97,7 +101,39 @@ export async function iniciarCod(orderId: string, deps: DepsCod): Promise<Result
   const p = await deps.fuente.pedido(orderId);
   if (!p) return { accion: 'pedido_no_encontrado' };
   if (p.payment_method !== 'cod' || p.status !== 'esperando_abono') return { accion: 'omitido' };
+  if (!(await deps.fuente.abonoRequerido(p.country_code))) {
+    const sinAbono = await confirmarSinAbono(deps, p);
+    if (sinAbono) return { accion: sinAbono };
+  }
   return { accion: await enviar(deps, p, p.created_at) };
+}
+
+/**
+ * D-069 (abono apagado en el país): confirma con abono 0 y encola la transportadora, sin mensaje de WhatsApp. Si la RPC
+ * no confirma por falta de stock u otro motivo, deja una alerta y devuelve `null` para seguir el camino del asesor
+ * (mensaje de D-064), salvo que el pedido ya haya cambiado de estado.
+ */
+async function confirmarSinAbono(deps: DepsCod, p: PedidoCod): Promise<AccionCod | null> {
+  const r = await deps.fuente.confirmarSinAbono(p.id);
+  if (!r.ok) {
+    if (r.motivo === 'estado_cambiado') return 'omitido';
+    await deps.fuente.registrarAlerta(p.id, 'sin_abono_no_confirmado', { motivo: r.motivo });
+    return null;
+  }
+  try {
+    await deps.trasConfirmar?.(p.id);
+  } catch (e) {
+    console.error(`[cod] tras confirmar sin abono: ${e instanceof Error ? e.name : 'error'}`);
+  }
+  // El pedido ya está en `abono_pagado`: un reintento del job lo vería como omitido. Si no se puede encolar, queda la
+  // alerta y el botón «Reintentar envío» del panel.
+  try {
+    if (!deps.encolarTransportadora) throw new Error('sin_cola');
+    await deps.encolarTransportadora(p.id);
+  } catch (e) {
+    await deps.fuente.registrarAlerta(p.id, 'transportadora_no_encolada', { motivo: e instanceof Error ? e.message.slice(0, 80) : 'error' });
+  }
+  return 'confirmado_sin_abono';
 }
 
 /**

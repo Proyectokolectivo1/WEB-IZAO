@@ -379,7 +379,7 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
   const sinMetodoDisponible = !resumen.metodoDisponible;
 
   return (
-    <form onSubmit={enviar} onFocusCapture={() => void cargarValidacion()} noValidate className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_28rem]">
+    <form onSubmit={enviar} onFocusCapture={() => void cargarValidacion()} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_26rem]">
       {/* Resumen: desplegable en móvil, fijo en escritorio. Va primero en el DOM para verlo antes de pagar. */}
       <aside aria-labelledby="titulo-resumen" className="lg:order-2 lg:h-fit lg:sticky lg:top-28">
         <h2 id="titulo-resumen" className="solo-lectores">
@@ -413,7 +413,7 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
         </div>
       </aside>
 
-      <div className="flex flex-col gap-6 lg:order-1">
+      <div className="flex flex-col gap-4 lg:order-1">
         {aviso ? (
           <p role="status" className="rounded-card bg-surface px-4 py-3 text-[0.9375rem]">
             {aviso}
@@ -438,12 +438,12 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
         ) : null}
 
         {/* Contacto */}
-        <section aria-labelledby="paso-contacto" className="bloque-calido p-5 sm:p-8">
-          <h2 id="paso-contacto" className="text-3xl">
+        <section aria-labelledby="paso-contacto" className="bloque-calido p-4 sm:p-6">
+          <h2 id="paso-contacto" className="text-2xl">
             {TC.checkout.pasos.contacto}
           </h2>
           <p className="pt-2 text-[0.9375rem] text-ink/80">{TC.checkout.ayudaContacto}</p>
-          <div className="grid gap-5 pt-6 sm:grid-cols-2">
+          <div className="grid gap-4 pt-4 sm:grid-cols-2">
             <Campo id="campo-nombre" etiqueta={TC.checkout.campos.nombre} error={campo('nombre')}>
               <input
                 {...propsControl('campo-nombre', campo('nombre'))}
@@ -493,16 +493,6 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
                 className={CLASE_CONTROL}
               />
             </Campo>
-          </div>
-        </section>
-
-        {/* Documento */}
-        <section aria-labelledby="paso-documento" className="bloque-calido p-5 sm:p-8">
-          <h2 id="paso-documento" className="text-3xl">
-            {TC.checkout.pasos.documento}
-          </h2>
-          <p className="pt-2 text-[0.9375rem] text-ink/80">{TC.checkout.ayudaDocumento}</p>
-          <div className="grid gap-5 pt-6 sm:grid-cols-2">
             <Campo id="campo-tipoDocumento" etiqueta={TC.checkout.campos.tipoDocumento} error={campo('tipoDocumento')}>
               <select
                 {...propsControl('campo-tipoDocumento', campo('tipoDocumento'))}
@@ -519,9 +509,9 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
                 ))}
               </select>
             </Campo>
-            <Campo id="campo-numeroDocumento" etiqueta={TC.checkout.campos.numeroDocumento} error={campo('numeroDocumento')}>
+            <Campo id="campo-numeroDocumento" etiqueta={TC.checkout.campos.numeroDocumento} error={campo('numeroDocumento')} ayuda={TC.checkout.ayudaDocumento}>
               <input
-                {...propsControl('campo-numeroDocumento', campo('numeroDocumento'))}
+                {...propsControl('campo-numeroDocumento', campo('numeroDocumento'), TC.checkout.ayudaDocumento)}
                 name="numeroDocumento"
                 value={valores.numeroDocumento}
                 onChange={(e) => actualizar('numeroDocumento', e.target.value)}
@@ -534,11 +524,11 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
         </section>
 
         {/* Entrega */}
-        <section aria-labelledby="paso-entrega" className="bloque-calido p-5 sm:p-8">
-          <h2 id="paso-entrega" className="text-3xl">
+        <section aria-labelledby="paso-entrega" className="bloque-calido p-4 sm:p-6">
+          <h2 id="paso-entrega" className="text-2xl">
             {TC.checkout.pasos.entrega}
           </h2>
-          <div className="grid gap-5 pt-6 sm:grid-cols-2">
+          <div className="grid gap-4 pt-4 sm:grid-cols-2">
             <Campo id="campo-regionId" etiqueta={TC.checkout.campos.region[pais]} error={campo('regionId')}>
               <select
                 {...propsControl('campo-regionId', campo('regionId'))}
@@ -627,7 +617,7 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
               <textarea
                 {...propsControl('campo-indicaciones')}
                 name="indicaciones"
-                rows={3}
+                rows={2}
                 value={valores.indicaciones}
                 onChange={(e) => actualizar('indicaciones', e.target.value)}
                 maxLength={500}
@@ -638,11 +628,11 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
         </section>
 
         {/* Pago */}
-        <section aria-labelledby="paso-pago" className="bloque-calido p-5 sm:p-8">
-          <h2 id="paso-pago" className="text-3xl">
+        <section aria-labelledby="paso-pago" className="bloque-calido p-4 sm:p-6">
+          <h2 id="paso-pago" className="text-2xl">
             {TC.checkout.pasos.pago}
           </h2>
-          <div className="pt-6" id="metodo-lista">
+          <div className="pt-4" id="metodo-lista">
             <MetodosPago
               config={config}
               resumen={resumen}
@@ -655,11 +645,11 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
         </section>
 
         {/* Confirmar */}
-        <section aria-labelledby="paso-confirmar" className="bloque-calido-acento p-5 sm:p-8">
-          <h2 id="paso-confirmar" className="text-3xl">
+        <section aria-labelledby="paso-confirmar" className="bloque-calido-acento p-4 sm:p-6">
+          <h2 id="paso-confirmar" className="text-2xl">
             {TC.checkout.pasos.confirmar}
           </h2>
-          <div className="flex flex-col gap-4 pt-6">
+          <div className="flex flex-col gap-3 pt-4">
             <div>
               <label className="flex cursor-pointer items-start gap-3" htmlFor="campo-terminos">
                 <input
@@ -725,19 +715,19 @@ export function FormularioCheckout({ config, esqueleto }: { config: ConfigChecko
             </div>
           ) : null}
 
-          <div className="mt-8 flex flex-col gap-3">
+          <div className="mt-6 flex flex-col gap-3">
             <p className="flex items-baseline justify-between gap-4" aria-live="polite">
               <span className="etiqueta">{TC.resumen.total}</span>
               <span className="font-display text-3xl tabular-nums">{totalTexto}</span>
             </p>
-            {esContraEntrega ? (
+            {esContraEntrega && BigInt(resumen.abono) > 0n ? (
               <p className="flex items-baseline justify-between gap-4 text-[0.9375rem]">
                 <span>{TC.resumen.abono}</span>
                 <span className="tabular-nums">{precio(resumen.abono)}</span>
               </p>
             ) : null}
             <Button type="submit" tamano="lg" bloque disabled={enviando || sinMetodoDisponible || (config.metodos.length > 0 && !valores.metodo)} aria-busy={enviando}>
-              {enviando ? TC.checkout.boton.enviando : textoBotonPago(metodoElegido)}
+              {enviando ? TC.checkout.boton.enviando : textoBotonPago(metodoElegido, { conAbono: config.codConAbono, texto: config.codTextoBoton })}
             </Button>
             <p className="flex items-center gap-2 text-[0.875rem] text-ink/80">
               <Icono nombre="escudo" tamano={16} />

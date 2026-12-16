@@ -223,3 +223,21 @@ describe('métodos de pago', () => {
     expect(motivoMetodoNoActivable('wompi', true, false)).toBeNull();
   });
 });
+
+describe('interruptor del abono y texto del botón (D-069)', () => {
+  it('sin los campos no los toca; "no" apaga el abono y el texto vacío vuelve al de por defecto', () => {
+    const sin = esquemaAjustesPais('CO').parse(BASE_CO);
+    expect('cod_deposit_required' in sin).toBe(false);
+    expect('cod_checkout_button_label' in sin).toBe(false);
+    const r = esquemaAjustesPais('CO').parse({ ...BASE_CO, cod_deposit_required: 'no', cod_checkout_button_label: '  ' });
+    expect(r.cod_deposit_required).toBe(false);
+    expect(r.cod_checkout_button_label).toBeNull();
+    const t = esquemaAjustesPais('CO').parse({ ...BASE_CO, cod_deposit_required: 'si', cod_checkout_button_label: ' Pagar al recibir ' });
+    expect(t.cod_deposit_required).toBe(true);
+    expect(t.cod_checkout_button_label).toBe('Pagar al recibir');
+  });
+
+  it('rechaza un texto de más de 60 caracteres', () => {
+    expect(esquemaAjustesPais('CO').safeParse({ ...BASE_CO, cod_checkout_button_label: 'x'.repeat(61) }).success).toBe(false);
+  });
+});

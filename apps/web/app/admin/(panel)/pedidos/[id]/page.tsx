@@ -8,6 +8,11 @@ import { RefrescoPanel } from '@/components/admin/RefrescoPanel';
 import { CambiarEstadoPedido } from '@/components/admin/CambiarEstadoPedido';
 import { AccionConTexto, AccionSimple, FormularioNota } from '@/components/admin/AccionesPedido';
 import { ConfirmacionContraEntrega } from '@/components/admin/ConfirmacionContraEntrega';
+import { EditarDireccionPedido, EditarProductosPedido } from '@/components/admin/EdicionPedido';
+import { puedeEditarDireccion, puedeEditarProductos } from '@/lib/admin/pedidos/edicion';
+import { productosDe } from '@/lib/admin/pedidos/productos-venta';
+import { configCheckout } from '@/lib/store/checkout-datos';
+import { ciudadesVenta } from '../nuevo/acciones';
 import { FotoProductoPedido } from '@/components/admin/FotoProductoPedido';
 import { ETIQUETA_GESTION, evaluarCobro } from '@/lib/admin/pedidos/cobro';
 import { enlacesContacto, textoDocumento } from '@/lib/admin/pedidos/contacto';
@@ -27,7 +32,7 @@ import { ETIQUETA_CLAVE, type ClavePlantilla } from '@/lib/admin/whatsapp/etique
 import { requerirAdmin } from '@/lib/auth/guard';
 import { puede } from '@/lib/auth/permissions';
 import { crearClienteServicio } from '@/lib/auth/supabase/servicio';
-import { agregarNota, cambiarEstado, cambiarGestion, cancelarPedido, confirmarAbono, marcarPagado, reenviarCobro, reimprimirEtiqueta, reintentarEnvio } from '../acciones';
+import { agregarNota, cambiarEstado, cambiarGestion, cancelarPedido, confirmarAbono, guardarDireccion, guardarProductos, marcarPagado, previsualizarProductos, reenviarCobro, reimprimirEtiqueta, reintentarEnvio } from '../acciones';
 
 export const metadata: Metadata = { title: 'Detalle del pedido' };
 
@@ -70,6 +75,16 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
   // D-062: el flete superó el umbral del país y la guía no se imprimió sola; se avisa hasta imprimirla desde el panel.
   const impresionManual = d.impresion_manual && !impresionManualAtendida(d.impresiones) ? textoImpresionManual(d.impresion_manual, p.currency_code) : null;
   const hayImpresionEtiqueta = d.impresiones.some((i) => i.type === 'label');
+  // D-070: corregir antes de MasterShop. Sin envío creado allá; los productos, solo en contra entrega.
+  const sinEnvioRemoto = !d.envio?.en_mastershop;
+  const editaDireccion = sinEnvioRemoto && puede(admin.rol, 'pedidos.editar_direccion') && puedeEditarDireccion(p);
+  const editaProductos =
+    sinEnvioRemoto && puede(admin.rol, 'pedidos.editar_productos') && puedeEditarProductos(p) && d.items.every((i) => i.variant_id !== null);
+  const paginaPais = p.country_code === 'EC' ? 'ec' : 'co';
+  const [productosEdicion, regionesEdicion] = await Promise.all([
+    editaProductos ? productosDe(p.country_code === 'EC' ? 'EC' : 'CO') : Promise.resolve([]),
+    editaDireccion ? configCheckout(paginaPais).then((c) => c.regiones) : Promise.resolve([]),
+  ]);
 
   return (
     <>
@@ -106,6 +121,8 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
           {puedeReintentar ? (
             <AccionSimple
               etiqueta="Reintentar envío a MasterShop"
+              confirmacion={`Se enviará el pedido ${p.number} a MasterShop con la dirección y los productos actuales (${dinero(p.total_customer, p.currency_code)}${p.payment_method === 'cod' ? `, cobrar al entregar ${dinero(p.cod_collect_amount, p.currency_code)}` : ''}). ¿Los revisaste?`}
+              etiquetaConfirmar="Sí, enviar a MasterShop"
               accion={reintentarEnvio.bind(null, p.id)}
               deshabilitada={!reintentoValido}
               motivo="Solo disponible con el pedido pagado, con abono pagado o con error de transportadora."
@@ -300,11 +317,46 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
           ) : (
             <p className="adm-vacio">Sin dirección.</p>
           )}
+          {editaDireccion ? (
+            <EditarDireccionPedido
+              version={p.updated_at}
+              regiones={regionesEdicion}
+              etiquetaRegion={p.country_code === 'EC' ? 'Provincia' : 'Departamento'}
+              ciudades={ciudadesVenta.bind(null, paginaPais)}
+              inicial={{
+                contact_first_name: p.contact_first_name ?? '',
+                contact_last_name: p.contact_last_name ?? '',
+                contact_phone: p.contact_phone_e164 ?? '',
+                contact_email: p.contact_email ?? '',
+                shipping_region_id: p.shipping_region_id ?? '',
+                shipping_city_id: p.shipping_city_id ?? '',
+                shipping_district: p.shipping_district ?? '',
+                shipping_address1: p.shipping_address1 ?? '',
+                shipping_address2: p.shipping_address2 ?? '',
+                shipping_notes: p.shipping_notes ?? '',
+              }}
+              guardar={guardarDireccion.bind(null, p.id)}
+            />
+          ) : null}
         </section>
       </div>
 
       <section aria-labelledby="h-productos">
         <h2 id="h-productos">Productos</h2>
+        {editaProductos ? (
+          <EditarProductosPedido
+            version={p.updated_at}
+            productos={productosEdicion}
+            iniciales={d.items.map((i) => ({
+              variant_id: i.variant_id!,
+              texto: `${i.name_snapshot}${i.variant_label ? ` · ${i.variant_label}` : ''}${i.sku ? ` (${i.sku})` : ''}`,
+              precio: dinero(i.unit_price, p.currency_code),
+              cantidad: i.quantity,
+            }))}
+            previsualizar={previsualizarProductos.bind(null, p.id)}
+            guardar={guardarProductos.bind(null, p.id)}
+          />
+        ) : null}
         {d.items.length === 0 ? (
           <p className="adm-vacio">El pedido no tiene productos.</p>
         ) : (

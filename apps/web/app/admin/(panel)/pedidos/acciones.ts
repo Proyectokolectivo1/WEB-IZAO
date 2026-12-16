@@ -7,6 +7,9 @@ import { cambiarGestionBd, reenviarCobroBd } from '@/lib/admin/pedidos/cobro-ser
 import { reintentarEnvioMasterShop } from '@/app/api/webhooks/mastershop/cola';
 import { agregarNotaBd, cancelarPedidoBd, confirmarAbonoBd, marcarPagadoBd, recuperarContraEntregaBd, reimprimirEtiquetaBd, reintentarEnvioBd, type ResultadoPedido } from '@/lib/admin/pedidos/acciones-servidor';
 import { corregirEstadoBd } from '@/lib/admin/pedidos/estado-servidor';
+import { editarDireccionBd, editarProductosBd, previsualizarProductosBd, type ResultadoEdicion, type ResultadoVistaPrevia } from '@/lib/admin/pedidos/edicion-servidor';
+import { fuenteSupabase } from '@/lib/checkout/fuente-supabase';
+import { encolarRecalculoMetricas } from '@/app/api/checkout/cola-metricas';
 import { confirmarStockPedido, crearCancelarEnMasterShop } from '@/lib/admin/pedidos/externos-servidor';
 import { ipDelCliente } from '@/lib/auth/cabeceras';
 import type { AccionId } from '@/lib/auth/permissions';
@@ -116,4 +119,52 @@ export async function cambiarGestion(orderId: string, gestion: string): Promise<
     const r = await cambiarGestionBd({ ...e, orderId, gestion });
     return r.ok ? { ok: true, mensaje: r.mensaje } : { ok: false, mensaje: r.mensaje };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Edición antes de MasterShop (D-070)
+// ---------------------------------------------------------------------------
+
+async function conPermisoEdicion<T extends { ok: boolean; mensaje?: string }>(
+  accion: AccionId,
+  orderId: string,
+  ejecutar: (e: Entrada) => Promise<T>,
+): Promise<T | { ok: false; mensaje: string }> {
+  const entrada = await adminDeAccion('pedidos', accion);
+  if ('error' in entrada) return { ok: false, mensaje: entrada.error.mensaje ?? 'No tienes permiso para esta acción.' };
+  if (!UUID.test(orderId)) return { ok: false, mensaje: 'Identificador no válido.' };
+  try {
+    return await ejecutar({ cliente: crearClienteServicio(), actor: entrada.admin.userId, ip: await ipDelCliente() });
+  } catch (e) {
+    console.error('[panel] edición de pedido:', e instanceof Error ? e.message : 'error');
+    return { ok: false, mensaje: 'No se pudo completar la acción. Inténtalo de nuevo.' };
+  }
+}
+
+type LineaEntrada = { variant_id: string; cantidad: number };
+
+/** Vista previa de los totales con los productos nuevos: solo administrador. No guarda nada. */
+export async function previsualizarProductos(orderId: string, lineas: LineaEntrada[]): Promise<ResultadoVistaPrevia> {
+  return conPermisoEdicion('pedidos.editar_productos', orderId, (e) =>
+    previsualizarProductosBd({ ...e, fuente: fuenteSupabase, orderId, lineas }),
+  );
+}
+
+/** Cambiar productos de un pedido contra entrega: solo administrador. */
+export async function guardarProductos(orderId: string, lineas: LineaEntrada[], motivo: string, version: string): Promise<ResultadoEdicion> {
+  const r = await conPermisoEdicion('pedidos.editar_productos', orderId, (e) =>
+    editarProductosBd({ ...e, fuente: fuenteSupabase, recalcular: encolarRecalculoMetricas, orderId, lineas, motivo, versionLeida: version }),
+  );
+  revalidatePath(`/admin/pedidos/${orderId}`);
+  revalidatePath('/admin/pedidos');
+  return r;
+}
+
+/** Corregir dirección y contacto: operador y administrador. */
+export async function guardarDireccion(orderId: string, datos: Record<string, string>, motivo: string, version: string): Promise<ResultadoEdicion> {
+  const r = await conPermisoEdicion('pedidos.editar_direccion', orderId, (e) =>
+    editarDireccionBd({ ...e, fuente: fuenteSupabase, orderId, datos, motivo, versionLeida: version }),
+  );
+  revalidatePath(`/admin/pedidos/${orderId}`);
+  return r;
 }

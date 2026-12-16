@@ -38,6 +38,7 @@ describe('permisos por acción (§24.3)', () => {
   const soloAdmin: AccionId[] = [
     'pedidos.cancelar',
     'pedidos.marcar_pagado',
+    'pedidos.editar_productos',
     'clientes.gestionar',
     'catalogo.gestionar',
     'catalogo.importar',
@@ -64,6 +65,7 @@ describe('permisos por acción (§24.3)', () => {
       'pedidos.reintentar_envio',
       'pedidos.reimprimir',
       'pedidos.nota',
+      'pedidos.editar_direccion',
       'garantias.gestionar',
       'agente.ver_estado',
       'agente.reimprimir',

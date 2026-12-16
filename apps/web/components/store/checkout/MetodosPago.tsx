@@ -3,6 +3,7 @@
 import type { ResumenCheckout } from '@/lib/store/checkout/logica';
 import type { ConfigCheckout, MetodoCheckout } from '@/lib/store/checkout/tipos';
 import { TC } from '@/lib/store/textos-checkout';
+import { LogosPago } from './LogosPago';
 
 interface Props {
   config: ConfigCheckout;
@@ -34,8 +35,9 @@ export function MetodosPago({ config, resumen, valor, error, onElegir, precio }:
   return (
     <fieldset aria-describedby={error ? 'metodo-error' : undefined} id="metodo">
       <legend className="solo-lectores">{TC.checkout.pasos.pago}</legend>
-      <div className="flex flex-col gap-3">
-        {config.metodos.map((m) => {
+      {/* Lista compacta: un solo bloque con filas separadas; el detalle se abre solo en el método elegido. */}
+      <div className="overflow-hidden rounded-card border border-line bg-bg">
+        {config.metodos.map((m, i) => {
           const d = resumen.disponibilidad[m.method];
           const disponible = d ? d.disponible : true;
           const id = `metodo-${m.method}`;
@@ -46,37 +48,46 @@ export function MetodosPago({ config, resumen, valor, error, onElegir, precio }:
               : TC.checkout.metodoNoDisponible
             : null;
           const elegido = valor === m.method;
+          const abono = m.method === 'cod' && disponible && config.codConAbono && BigInt(config.codAbono) > 0n;
+          const detalle = m.descripcion || pct || abono || razon;
           return (
-            <label
-              key={m.method}
-              htmlFor={id}
-              className={`flex cursor-pointer gap-4 rounded-card border p-4 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
-                elegido ? 'border-ink bg-bg sombra-tierna' : 'border-transparent bg-bg/70 hover:bg-bg'
-              } ${disponible ? '' : 'cursor-not-allowed opacity-70'}`}
-            >
-              <input
-                id={id}
-                type="radio"
-                name="metodo"
-                value={m.method}
-                checked={elegido}
-                disabled={!disponible}
-                onChange={() => onElegir(m.method)}
-                aria-describedby={`${id}-detalle`}
-                className="mt-1 size-5 shrink-0 accent-ink"
-              />
-              <span id={`${id}-detalle`} className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-semibold">{m.nombre}</span>
-                {m.descripcion ? <span className="text-[0.9375rem] text-ink/80">{m.descripcion}</span> : null}
-                {pct ? <span className="text-[0.875rem] text-ink/80">{TC.resumen.recargo(pct)}</span> : null}
-                {m.method === 'cod' && disponible ? (
-                  <span className="text-[0.875rem] text-ink/80">
-                    {TC.resumen.abono}: {precio(config.codAbono)}
-                  </span>
-                ) : null}
-                {razon ? <span className="text-[0.875rem]">{razon}</span> : null}
-              </span>
-            </label>
+            <div key={m.method} className={`${i > 0 ? 'border-t border-line' : ''} ${elegido ? 'bg-surface' : ''}`}>
+              <label
+                htmlFor={id}
+                className={`flex min-h-14 cursor-pointer items-center gap-3 px-4 py-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-ink ${
+                  disponible ? '' : 'cursor-not-allowed opacity-70'
+                }`}
+              >
+                <input
+                  id={id}
+                  type="radio"
+                  name="metodo"
+                  value={m.method}
+                  checked={elegido}
+                  disabled={!disponible}
+                  onChange={() => onElegir(m.method)}
+                  aria-describedby={detalle ? `${id}-detalle` : undefined}
+                  className="size-5 shrink-0 accent-ink"
+                />
+                <span className="flex-1 shrink-0 font-semibold">{m.nombre}</span>
+                <LogosPago metodo={m.method} />
+              </label>
+              {detalle ? (
+                <div
+                  id={`${id}-detalle`}
+                  className={`${elegido || !disponible ? 'flex' : 'solo-lectores'} flex-col gap-1 px-4 pb-3 pl-12 text-[0.875rem] text-ink/80`}
+                >
+                  {m.descripcion ? <span>{m.descripcion}</span> : null}
+                  {pct ? <span>{TC.resumen.recargo(pct)}</span> : null}
+                  {abono ? (
+                    <span>
+                      {TC.resumen.abono}: {precio(config.codAbono)}
+                    </span>
+                  ) : null}
+                  {razon ? <span className="text-ink">{razon}</span> : null}
+                </div>
+              ) : null}
+            </div>
           );
         })}
       </div>

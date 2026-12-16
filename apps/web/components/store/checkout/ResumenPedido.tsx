@@ -66,10 +66,12 @@ export function ResumenPedido({ lineas, resumen, esContraEntrega, precio, codigo
         <Totales filas={filas} total etiquetaTotal={TC.resumen.total} valorTotal={precio(resumen.total)} />
         {esContraEntrega ? (
           <dl className="mt-4 flex flex-col gap-2 border-t border-ink/12 pt-4 text-[0.9375rem]">
-            <div className="flex items-baseline justify-between gap-4">
-              <dt>{TC.resumen.abono}</dt>
-              <dd className="tabular-nums">{precio(resumen.abono)}</dd>
-            </div>
+            {BigInt(resumen.abono) > 0n ? (
+              <div className="flex items-baseline justify-between gap-4">
+                <dt>{TC.resumen.abono}</dt>
+                <dd className="tabular-nums">{precio(resumen.abono)}</dd>
+              </div>
+            ) : null}
             <div className="flex items-baseline justify-between gap-4">
               <dt>{TC.resumen.pagasAlRecibir}</dt>
               <dd className="tabular-nums">{precio(resumen.recaudo)}</dd>

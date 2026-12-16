@@ -488,3 +488,26 @@ Pedido del dueño: una imagen por banner, no una por pantalla. **Contrato para i
 ## D-068 · Gestión de pedidos expirados
 
 Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes que creían haber comprado. El administrador puede: darlos por pagados (`expirado → pagado`, con referencia; vuelve a apartar stock y despacha), recuperarlos como contra entrega (`expirado → esperando_abono`, cambia `payment_method` a `cod`; sin recargo de financiación) o cancelarlos.
+
+## D-069 · Interruptor del abono de contra entrega (2026-12-16)
+
+- **Requisito del dueño:** poder apagar el abono por país. Apagado, el pedido contra entrega pasa directo a MasterShop y el botón del checkout cambia de texto.
+- **Base:** `country_settings.cod_deposit_required` (por defecto `true`, comportamiento D-064) y `cod_checkout_button_label` (opcional, máx. 60; vacío = «Confirmar pedido contra entrega» con abono o «Comprar ahora y pagar al recibir» sin abono). Se editan en Pagos por país.
+- **Precio:** con el abono apagado `calcularPrecios` usa abono 0 y recaudo = total, sin exigir monto de abono (`COD_NOT_CONFIGURED` solo aplica con abono). El recaudo mínimo sigue vigente.
+- **Confirmación:** el pedido se crea igual en `esperando_abono`; `cod.iniciar` lee el interruptor y, apagado, llama a `confirmar_abono_manual` con abono 0 (actor `system:sin_abono`) y encola `carrier.create`. Sin WhatsApp ni asesor. Si la RPC no confirma (p. ej. sin stock) deja la alerta `sin_abono_no_confirmado` y sigue el camino del asesor; si no se puede encolar la transportadora queda `transportadora_no_encolada` y el botón «Reintentar envío».
+- **Tienda:** sin abono no se muestran líneas de abono; la página del pedido lo muestra como confirmado mientras el worker termina. Iza informa «sin abono, se paga todo al recibir».
+
+## D-070 · Editar un pedido antes de MasterShop (2026-12-16)
+
+- **Requisito del dueño:** corregir la dirección cuando MasterShop la rechaza y reenviar con confirmación; agregar o quitar productos de un pedido contra entrega y enviarlo con el valor recalculado.
+- **Cuándo:** solo en `esperando_abono`, `pendiente_manual` o `error_transportadora` y sin `shipments.provider_order_id` (si ya existe en MasterShop, se cancela primero). Productos: solo contra entrega y solo en `esperando_abono` o `error_transportadora`.
+- **Permisos:** `pedidos.editar_direccion` (operador y administrador); `pedidos.editar_productos` (solo administrador, porque mueve dinero y stock). Motivo obligatorio; queda en `order_events` (`pedido_editado`) y en `audit_log`.
+- **Dinero (regla 2):** el servidor recalcula con `calcularPrecios` usando los precios vigentes y el mismo código de descuento, evaluado a la fecha del pedido y sin contar su propio uso. Si el código ya no aplica, no se edita. El abono registrado no cambia; lo nuevo va al recaudo, que debe quedar mayor que cero y por encima del mínimo del país.
+- **Base:** `editar_pedido_panel(p jsonb)` hace todo en una transacción: control optimista por `updated_at`, devuelve la reserva o el stock anterior, valida existencias, reserva o descuenta lo nuevo, revalida la aritmética de los totales y ajusta `discount_redemptions.amount`.
+- **Reenvío:** «Reintentar envío a MasterShop» pide confirmación mostrando total y recaudo antes de enviar.
+
+## D-071 · Checkout compacto con logos de medios de pago (2026-12-16)
+
+- **Requisito del dueño:** un checkout más corto, estilo Shopify, con los logos de los medios de pago.
+- **Compacto:** el documento va dentro de «Tus datos» (sin bloque propio), los bloques tienen menos relleno y títulos más pequeños, y los métodos de pago forman una sola lista con filas; la descripción solo se abre en el método elegido.
+- **Excepción a la regla 7, aprobada por el dueño:** se muestran marcas de terceros (Visa, Mastercard, Amex, PSE, Nequi, Addi, Sistecrédito) **solo** en la lista de métodos de pago del checkout, como insignias SVG decorativas (`components/store/checkout/LogosPago.tsx`). En ningún otro lugar de la tienda se usan logos de terceros.

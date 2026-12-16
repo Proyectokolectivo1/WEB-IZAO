@@ -25,6 +25,7 @@ const filaAjustes = z.object({
   cod_enabled: z.boolean(),
   cod_deposit_amount: amountSchema,
   cod_min_collect_amount: amountSchema,
+  cod_deposit_required: z.boolean().optional(),
   financing_surcharge_pct: z.record(z.string(), z.unknown()),
 });
 const filaMetodo = z.object({
@@ -220,7 +221,7 @@ export const fuenteSupabase: FuenteCheckout = {
     const [a, m] = await Promise.all([
       db
         .from('country_settings')
-        .select('country_code, cod_enabled, cod_deposit_amount, cod_min_collect_amount, financing_surcharge_pct')
+        .select('country_code, cod_enabled, cod_deposit_amount, cod_min_collect_amount, financing_surcharge_pct, cod_deposit_required')
         .eq('country_code', pais)
         .maybeSingle(),
       db.from('payment_method_settings').select('method, is_enabled, sort_order').eq('country_code', pais),

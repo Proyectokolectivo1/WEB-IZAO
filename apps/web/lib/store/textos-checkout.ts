@@ -99,6 +99,8 @@ export const TC = {
       addi: 'Continuar con Addi',
       sistecredito: 'Continuar con Sistecrédito',
       cod: 'Confirmar pedido contra entrega',
+      /** Contra entrega sin abono (D-069): el pedido sale directo. Se cambia en el panel (Pagos por país). */
+      codSinAbono: 'Comprar ahora y pagar al recibir',
       manual: 'Finalizar pedido por WhatsApp',
       generico: 'Confirmar pedido',
       enviando: 'Un momentico, estamos creando tu pedido…',
@@ -216,6 +218,11 @@ export const TC = {
       reclamacion: 'Un asesor te contactará pronto.',
       requiere_reembolso: 'Un asesor te contactará pronto.',
     } as Record<string, string>,
+    /** Contra entrega sin abono (D-069): mientras el worker lo confirma, el pedido ya se muestra como confirmado. */
+    codSinAbono: {
+      titulo: 'Tu pedido está confirmado. ¡Gracias!',
+      texto: 'Estamos alistando tu envío. Lo pagas al recibir.',
+    },
     pasos: {
       recibido: 'Pedido recibido',
       pago: 'Pago confirmado',
@@ -246,8 +253,12 @@ export const TC = {
   },
 } as const;
 
-/** Texto del botón principal según el método (§10.1 punto 7). */
-export function textoBotonPago(metodo: MetodoCheckout | null): string {
+/**
+ * Texto del botón principal según el método (§10.1 punto 7). Con contra entrega manda el texto del panel; si no hay,
+ * el de por defecto según haya o no abono (D-069).
+ */
+export function textoBotonPago(metodo: MetodoCheckout | null, cod?: { conAbono: boolean; texto: string | null }): string {
   if (!metodo) return TC.checkout.boton.generico;
+  if (metodo === 'cod' && cod) return cod.texto ?? (cod.conAbono ? TC.checkout.boton.cod : TC.checkout.boton.codSinAbono);
   return TC.checkout.boton[metodo];
 }

@@ -39,6 +39,11 @@ export interface PricingCountrySettings {
   currency_code: CurrencyCode;
   cod_enabled: boolean;
   cod_deposit_amount: bigint;
+  /**
+   * Interruptor del abono de contra entrega (por país). `false`: el pedido no pide abono (abono 0, recauda el total)
+   * y el worker lo confirma solo. Ausente = `true`.
+   */
+  cod_deposit_required?: boolean;
   cod_min_collect_amount: bigint;
   /** `{"addi":10,"sistecredito":10}` tal como llega del jsonb (número o texto decimal). */
   financing_surcharge_pct: Readonly<Record<string, unknown>>;
@@ -423,10 +428,11 @@ function computeFor(
   let codDeposit = 0n;
   let codCollect = 0n;
   if (method === 'cod') {
-    codDeposit = cs.cod_deposit_amount;
+    const conAbono = cs.cod_deposit_required !== false;
+    codDeposit = conAbono ? cs.cod_deposit_amount : 0n;
     codCollect = total - codDeposit;
     if (!cs.cod_enabled) unavailable ??= 'COD_DISABLED';
-    else if (codDeposit <= 0n) unavailable ??= 'COD_NOT_CONFIGURED';
+    else if (conAbono && codDeposit <= 0n) unavailable ??= 'COD_NOT_CONFIGURED';
     else if (codCollect < 0n || codCollect < cs.cod_min_collect_amount) {
       unavailable ??= 'COD_BELOW_MINIMUM';
     }

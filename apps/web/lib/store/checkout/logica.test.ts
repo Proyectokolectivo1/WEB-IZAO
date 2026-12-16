@@ -27,6 +27,8 @@ const configCo: ConfigCheckout = {
   codHabilitado: true,
   codAbono: '10000',
   codMinimoRecaudo: '20000',
+  codConAbono: true,
+  codTextoBoton: null,
   recargoFinanciacion: { addi: '10', sistecredito: '10' },
   metodos: [
     { method: 'wompi', nombre: 'Wompi', descripcion: null },

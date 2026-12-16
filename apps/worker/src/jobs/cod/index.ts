@@ -28,6 +28,8 @@ export type CorreoRespaldo = (c: { order_id: string; email: string; url: string 
 export function dependenciasCodDesdeEnv(
   /** Encola `metrics.recompute_day` tras cada transición aplicada. */
   recalcularMetricas?: RecalcularMetricasPedido,
+  /** D-069: `carrier.create` tras confirmar un pedido sin abono. */
+  encolarTransportadora?: (orderId: string) => Promise<void>,
 ): DepsCod {
   const supabaseUrl = process.env.SUPABASE_URL;
   const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -38,6 +40,8 @@ export function dependenciasCodDesdeEnv(
   return {
     fuente: conRecalculoMetricas(crearFuenteCodPostgrest({ supabaseUrl, secretKey, claveCifrado }), recalcularMetricas),
     whatsapp: (c) => crearClienteWhatsApp(c),
+    ...(encolarTransportadora ? { encolarTransportadora } : {}),
+    ...(recalcularMetricas ? { trasConfirmar: recalcularMetricas } : {}),
   };
 }
 export { ErrorReintentableCod, iniciarCod, reenviarCod } from './flujo.js';

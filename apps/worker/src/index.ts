@@ -78,7 +78,7 @@ async function main(): Promise<void> {
 
   const trabajadores: Worker[] = [worker, workerPagos];
   trabajadores.push(
-    createWorker(QUEUE_NAMES.contraentrega, crearProcesadorCod(dependenciasCodDesdeEnv(recalcularMetricas)),
+    createWorker(QUEUE_NAMES.contraentrega, crearProcesadorCod(dependenciasCodDesdeEnv(recalcularMetricas, encolarTransportadora(colaCarrier))),
       connection),
   );
   trabajadores.push(

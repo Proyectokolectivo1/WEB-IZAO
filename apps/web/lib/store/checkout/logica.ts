@@ -188,6 +188,7 @@ export function resumenCheckout(
       currency_code: COUNTRY_CURRENCY[codigoPais],
       cod_enabled: config.codHabilitado,
       cod_deposit_amount: BigInt(config.codAbono),
+      cod_deposit_required: config.codConAbono,
       cod_min_collect_amount: BigInt(config.codMinimoRecaudo),
       financing_surcharge_pct: config.recargoFinanciacion,
     },

@@ -25,8 +25,10 @@ export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio }: Props
   const precio = (v: string | bigint) => formatearPrecio(v, pais);
   const fecha = (iso: string | null) => (iso ? formatearFecha(iso, pais, { dateStyle: 'long', timeStyle: 'short' }) : null);
   const esContraEntrega = pedido.metodo === 'cod';
-  const titulo = TC.pedido.titulos[pedido.estado] ?? TC.pedido.titulos.pendiente_pago;
-  const texto = TC.pedido.textos[pedido.estado] ?? '';
+  // D-069: contra entrega sin abono (abono 0 desde el checkout) se confirma sola; mientras tanto no se habla de asesor.
+  const sinAbono = esContraEntrega && pedido.estado === 'esperando_abono' && BigInt(pedido.abono) === 0n;
+  const titulo = sinAbono ? TC.pedido.codSinAbono.titulo : (TC.pedido.titulos[pedido.estado] ?? TC.pedido.titulos.pendiente_pago);
+  const texto = sinAbono ? TC.pedido.codSinAbono.texto : (TC.pedido.textos[pedido.estado] ?? '');
 
   const pasos = [
     { clave: 'recibido', etiqueta: TC.pedido.pasos.recibido, fecha: pedido.creado, hecho: true },
@@ -141,10 +143,12 @@ export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio }: Props
             <Totales filas={filas} total etiquetaTotal={TC.resumen.total} valorTotal={precio(pedido.total)} />
             {esContraEntrega ? (
               <dl className="mt-4 flex flex-col gap-2 border-t border-ink/12 pt-4 text-[0.9375rem]">
-                <div className="flex justify-between gap-4">
-                  <dt>{TC.resumen.abono}</dt>
-                  <dd className="tabular-nums">{precio(pedido.abono)}</dd>
-                </div>
+                {BigInt(pedido.abono) > 0n ? (
+                  <div className="flex justify-between gap-4">
+                    <dt>{TC.resumen.abono}</dt>
+                    <dd className="tabular-nums">{precio(pedido.abono)}</dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between gap-4">
                   <dt>{TC.resumen.pagasAlRecibir}</dt>
                   <dd className="tabular-nums">{precio(pedido.recaudo)}</dd>
