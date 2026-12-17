@@ -18,10 +18,12 @@ import { z } from 'zod';
 import { buildCarrierLines, CarrierLinesError } from './lines';
 import type { CarrierDiscountMode, CarrierLines, CarrierPaymentKind } from './lines';
 import {
-  aLugarMasterShop,
+  aCiudadMasterShop,
+  aDepartamentoMasterShop,
   aNombreMasterShop,
   MASTERSHOP_NAME_PATTERN,
   MASTERSHOP_PLACE_PATTERN,
+  MASTERSHOP_STATE_PATTERN,
 } from './texto';
 
 /** Tipos de documento que acepta MasterShop. */
@@ -80,6 +82,7 @@ const placeSchema = z
   .string()
   .min(1)
   .regex(MASTERSHOP_PLACE_PATTERN, 'Solo alfanuméricos, espacios, guiones, paréntesis y puntos');
+const stateSchema = z.string().regex(MASTERSHOP_STATE_PATTERN, 'Solo letras, espacios y guiones, mínimo 3 caracteres');
 const phoneSchema = z.string().regex(NATIONAL_PHONE_PATTERN, 'Teléfono nacional de 10 dígitos (CO 3…, EC 09…)');
 const nonEmpty = z.string().trim().min(1);
 
@@ -87,7 +90,7 @@ export const MasterShopAddressSchema = z.strictObject({
   zip: z.string().min(1).nullable(),
   country: z.string().length(2),
   city: placeSchema,
-  state: placeSchema,
+  state: stateSchema,
   address1: nonEmpty,
   address2: z.string().min(1).nullable(),
   district: z.string().min(1).nullable(),
@@ -328,8 +331,8 @@ export function buildCarrierOrder(order: Order, options: CarrierOrderOptions): B
 
   // Dirección
   // Ciudad y departamento sin diacríticos (D-060). MasterShop los identifica por nombre (D-043).
-  const city = blankToNull(aLugarMasterShop(order.shipping_city_name ?? ''));
-  const state = blankToNull(aLugarMasterShop(order.shipping_region_name ?? ''));
+  const city = blankToNull(aCiudadMasterShop(order.shipping_city_name ?? ''));
+  const state = blankToNull(aDepartamentoMasterShop(order.shipping_region_name ?? ''));
   const address1 = blankToNull(order.shipping_address1);
   if (city === null) add('direccion_incompleta', 'shipping_city_name', 'Falta la ciudad.');
   if (state === null) {
