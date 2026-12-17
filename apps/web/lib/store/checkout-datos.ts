@@ -11,6 +11,7 @@ import { crearClienteServicio } from '@/lib/auth/supabase/servicio';
 import { ejemploPermitido } from './modo-datos';
 import { TOKEN_EJEMPLO } from './checkout/adaptador';
 import type { ConfigCheckout, EnlaceLegal, MetodoActivo, PoliticaLegal, MetodoReal, OpcionGeo } from './checkout/tipos';
+import { CODIGO_CIUDAD_BOGOTA, CODIGO_REGION_CUNDINAMARCA } from '@/lib/checkout/geo-bogota';
 import { aCodigoCore } from './pais';
 import { elegirDestino } from './pagar/logica';
 import { tienda } from './datos';
@@ -187,10 +188,18 @@ const REGEX_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 const leerCiudades = unstable_cache(
   async (regionId: string): Promise<OpcionGeo[]> => {
-    const r = ok(await crearClienteServicio().from('cities').select('id,name').eq('region_id', regionId).order('name'), 'cities');
-    return ((r ?? []) as Fila[]).map((c) => ({ id: String(c.id), name: String(c.name) }));
+    const db = crearClienteServicio();
+    const r = ok(await db.from('cities').select('id,name').eq('region_id', regionId).order('name'), 'cities');
+    const ciudades = ((r ?? []) as Fila[]).map((c) => ({ id: String(c.id), name: String(c.name) }));
+    // Bogotá D.C. es una región propia en DIVIPOLA, pero se ofrece también como ciudad de Cundinamarca.
+    const reg = ok(await db.from('regions').select('code').eq('id', regionId).maybeSingle(), 'regions') as Fila | null;
+    if (reg && String(reg.code) === CODIGO_REGION_CUNDINAMARCA) {
+      const b = ok(await db.from('cities').select('id,name').eq('code', CODIGO_CIUDAD_BOGOTA).maybeSingle(), 'cities') as Fila | null;
+      if (b) ciudades.unshift({ id: String(b.id), name: String(b.name) });
+    }
+    return ciudades;
   },
-  ['checkout-ciudades'],
+  ['checkout-ciudades-v2'],
   { revalidate: 86400, tags: ['geo'] },
 );
 

@@ -12,6 +12,7 @@ import { amountSchema, checkoutPaymentMethodSchema, countryCodeSchema, currencyC
 import { ErrorDb, clienteDb, llamarRpc } from '@/lib/db/cliente';
 import { crearPedidoCheckoutDb, politicaDatosVigenteDb, type EntradaCrearPedido } from '@/lib/db/checkout';
 import type { ConfigPais, FuenteCheckout, PedidoCreado, VarianteCheckout } from './fuente';
+import { ciudadPerteneceARegion } from './geo-bogota';
 import type { DatosSolicitud } from './huella';
 
 const uuid = z.guid();
@@ -318,7 +319,7 @@ export const fuenteSupabase: FuenteCheckout = {
   async ubicacion(pais, regionId, cityId) {
     const { data, error } = await clienteDb()
       .from('cities')
-      .select('id, name, region_id, regions(id, name, country_code)')
+      .select('id, name, code, region_id, regions(id, name, country_code)')
       .eq('id', cityId)
       .maybeSingle();
     revisar('cities', error);
@@ -328,12 +329,21 @@ export const fuenteSupabase: FuenteCheckout = {
       z.object({
         id: uuid,
         name: z.string(),
+        code: z.string().nullable(),
         region_id: uuid,
         regions: z.object({ id: uuid, name: z.string(), country_code: z.string() }),
       }),
       data,
     );
-    if (c.region_id !== regionId || c.regions.country_code !== pais) return null;
+    if (c.regions.country_code !== pais) return null;
+    if (c.region_id !== regionId) {
+      // Bogotá se ofrece también bajo Cundinamarca; el pedido guarda la región real de la ciudad.
+      const { data: r, error: errR } = await clienteDb().from('regions').select('id, code, country_code').eq('id', regionId).maybeSingle();
+      revisar('regions', errR);
+      const elegida = r as { id: string; code: string | null; country_code: string } | null;
+      if (!elegida || elegida.country_code !== pais) return null;
+      if (!ciudadPerteneceARegion({ id: elegida.id, codigo: elegida.code }, { region_id: c.region_id, codigo: c.code })) return null;
+    }
     return { region_id: c.region_id, region_nombre: c.regions.name, city_id: c.id, city_nombre: c.name };
   },
 
