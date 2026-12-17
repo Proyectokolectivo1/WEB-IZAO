@@ -542,3 +542,9 @@ Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes q
 
 - **Contexto:** el catálogo automático «Products from izaoperfumeria.com» (creado por Meta desde el píxel) mostraba 0 % de coincidencia. Según la documentación oficial de microdatos de Meta, el ID del artículo sale de `productID` (JSON-LD) o `product:retailer_item_id` (Open Graph); `sku` no se usa. La ficha solo publicaba `sku`, así que los `content_ids` de los eventos (SKU) no coincidían con ningún artículo.
 - **Decisión:** el JSON-LD `Product` de la ficha agrega `productID` = `idContenido(sku, id)` de la variante inicial (el mismo valor que envían ViewContent, AddToCart y Purchase) y `additionalProperty` `item_group_id` = id del producto. Sin `brand` (regla 7).
+
+## D-077 — Feed de productos para el catálogo de Meta (2026-12-16)
+
+- **Contexto:** el catálogo automático de Meta (desde el píxel) solo conoce los perfumes cuyas fichas visitó alguien y solo con la variante inicial (D-076). Para que el catálogo esté completo y coincida con los eventos se publica un feed.
+- **Decisión:** `GET /{pais}/feed-meta.csv` (CSV según la referencia de campos del catálogo de Meta), una fila por variante activa de un producto visible en el país (función `catalog_feed`, solo service_role). `id` = `idContenido` (el mismo de ViewContent, AddToCart y Purchase), `item_group_id` = producto, `price`/`sale_price` «179900 COP» (con `compare_at_price` mayor, `price` es el de antes y `sale_price` el actual), `availability` por stock, `condition` new, `link` a la ficha. `brand` = nombre de la tienda (regla 7: nunca la marca de un tercero). Caché de 1 h (Meta descarga como mucho cada hora). País oculto (D-074) = 404.
+- **Imágenes:** Meta solo acepta JPEG o PNG y la tienda guarda WebP; `GET /feed-meta/imagen/{media}.jpg` convierte con `sharp` la variante de ~1200 px, solo de medios `product/…` (garantías, reseñas y capturas nunca salen). Caché pública de un día.
