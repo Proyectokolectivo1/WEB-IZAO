@@ -98,12 +98,13 @@ describe('buildCarrierOrder — el cuerpo cumple la regla de city de MasterShop 
     expect(body.billing_address).toMatchObject({ city: 'ITAGUI', state: 'Antioquia' });
   });
 
-  it('departamento con tilde y coma: «Bogotá, D.C.» → «Bogota D.C.»', () => {
+  it('Bogotá D.C.: departamento «Cundinamarca» (sin puntos) y ciudad «Bogota» (D-078)', () => {
     const { body } = buildCarrierOrder(
       makeOrder({ shipping_city_name: 'BOGOTÁ, D.C.', shipping_region_name: 'Bogotá, D.C.' }),
       opts,
     );
-    expect(body.shipping_address).toMatchObject({ city: 'BOGOTA D.C.', state: 'Bogota D.C.' });
+    expect(body.shipping_address).toMatchObject({ city: 'Bogota', state: 'Cundinamarca' });
+    expect(body.billing_address).toMatchObject({ city: 'Bogota', state: 'Cundinamarca' });
   });
 
   it('Ecuador: provincia y cantón sin tildes', () => {

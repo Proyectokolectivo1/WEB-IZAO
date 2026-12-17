@@ -55,6 +55,26 @@ export function aLugarMasterShop(texto: string): string {
   return limpiar(texto, /[^A-Za-z0-9 ().-]/g);
 }
 
+/** Conjunto que MasterShop admite en `state`: solo letras, espacios y guiones, mínimo 3 (400 en producción con «Bogota D.C.», D-078). */
+export const MASTERSHOP_STATE_PATTERN = /^[A-Za-z -]{3,}$/;
+
+const BOGOTA = /^bogota( d\.? ?c\.?)?$/i;
+
+/**
+ * Departamento para MasterShop: sin diacríticos y solo `[A-Za-z -]`. Bogotá D.C. es una «región» propia en nuestro
+ * DIVIPOLA, pero MasterShop la ubica dentro de Cundinamarca: se envía «Cundinamarca».
+ */
+export function aDepartamentoMasterShop(texto: string): string {
+  const limpio = limpiar(texto, /[^A-Za-z -]/g);
+  return BOGOTA.test(aLugarMasterShop(texto)) ? 'Cundinamarca' : limpio;
+}
+
+/** Ciudad para MasterShop: como `aLugarMasterShop`, pero «BOGOTÁ, D.C.» se envía como «Bogota» (ciudad dentro de Cundinamarca). */
+export function aCiudadMasterShop(texto: string): string {
+  const c = aLugarMasterShop(texto);
+  return BOGOTA.test(c) ? 'Bogota' : c;
+}
+
 /** Nombre para MasterShop: sin diacríticos, solo letras ASCII y espacios. «José Peña» → «Jose Pena». Puede devolver `''`. */
 export function aNombreMasterShop(texto: string): string {
   return limpiar(texto, /[^A-Za-z ]/g);
