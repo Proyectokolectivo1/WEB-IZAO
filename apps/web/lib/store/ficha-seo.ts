@@ -3,6 +3,8 @@
  * Reglas: `Product` + `Offer` + `AggregateRating`, SIN el campo `brand` y sin ninguna afirmación de
  * originalidad o afiliación (regla 7). Los montos salen del entero en unidad menor, sin pasar por floats.
  */
+import { idContenido } from '@izao/meta-pixel';
+import { varianteInicial } from './ficha-util';
 import { aTextoEditable, monedaDe } from './pais';
 import type { CodigoPais, FichaProducto, MediaRef } from './types';
 
@@ -74,6 +76,7 @@ export function jsonLdProducto(ficha: FichaProducto, pais: CodigoPais, { sitio, 
     seller: { '@type': 'Organization', name: nombreTienda },
   }));
   const { avg, count } = ficha.reviews;
+  const inicial = varianteInicial(ficha.variants);
   const producto: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -82,6 +85,14 @@ export function jsonLdProducto(ficha: FichaProducto, pais: CodigoPais, { sitio, 
     ...(descripcionCorta(ficha) ? { description: descripcionCorta(ficha) } : {}),
     ...(imagenes.length ? { image: imagenes } : {}),
     ...(ficha.variants[0]?.sku ? { sku: ficha.variants[0].sku } : {}),
+    // Catálogo de Meta desde el píxel (D-076): `productID` es el ID del artículo y debe ser el mismo `content_ids` que
+    // envían ViewContent, AddToCart y Purchase (SKU de la variante inicial, o su id). `item_group_id` agrupa variantes.
+    ...(inicial
+      ? {
+          productID: idContenido(inicial.sku, inicial.id),
+          additionalProperty: [{ '@type': 'PropertyValue', propertyID: 'item_group_id', value: ficha.product_id }],
+        }
+      : {}),
     ...(ofertas.length ? { offers: ofertas.length === 1 ? ofertas[0] : ofertas } : {}),
     ...(avg !== null && count > 0
       ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: Number(avg.toFixed(1)), reviewCount: count, bestRating: 5, worstRating: 1 } }

@@ -86,6 +86,9 @@ describe('jsonLdProducto', () => {
   });
   it('arma Product con Offers por variante y precios en unidad mayor', () => {
     expect(ld['@type']).toBe('Product');
+    // D-076: el ID del catálogo de Meta es el content_id de la variante inicial, agrupado por producto.
+    expect(ld.productID).toBe('NA-50');
+    expect(ld.additionalProperty).toEqual([{ '@type': 'PropertyValue', propertyID: 'item_group_id', value: '00000000-0000-4000-8000-000000000001' }]);
     const ofertas = ld['offers'] as { price: string; priceCurrency: string; availability: string }[];
     expect(ofertas).toHaveLength(2);
     expect(ofertas[0]).toMatchObject({ price: '18990000', priceCurrency: 'COP', availability: 'https://schema.org/InStock' });
