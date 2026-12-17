@@ -7,7 +7,7 @@
  * si falta, la estimación por tokens (`estimarCostoMicros`), y se suma al total del turno.
  */
 import type { LineaCarrito } from '../carrito/logica';
-import { DatosPermitidos, pideDatoComercial } from './cifras';
+import { DatosPermitidos, pideDatoComercial, pideProductos } from './cifras';
 import { envolverResultado } from './datos-seguros';
 import { clasificarEntrada, type ClasificacionEntrada } from './entrada-segura';
 import { MENSAJE_CATALOGO, MENSAJE_RECHAZO, FiltroSalida } from './filtro-salida';
@@ -136,8 +136,9 @@ export async function* conversar(deps: DepsConversar, e: EntradaTurno): AsyncGen
   const slugsConocidos: string[] = [];
   let llamadasTurno = 0;
   let productosTurno = 0;
-  let forzar = pideDatoComercial(e.mensaje);
+  let forzar = pideDatoComercial(e.mensaje) || pideProductos(e.mensaje, e.historial);
   const tarjetasEnviadas = new Set<string>();
+  const descartados = new Set<string>();
   const herramientasUsadas: ResultadoTurno['herramientas'] = [];
   let textoFinal = '';
   let tokensIn = 0;
@@ -155,11 +156,12 @@ export async function* conversar(deps: DepsConversar, e: EntradaTurno): AsyncGen
       yield { tipo: 'texto', texto };
     }
     for (const slug of contenido.slugs) {
-      if (tarjetasEnviadas.has(slug) || tarjetasEnviadas.size >= MAX_TARJETAS_POR_RESPUESTA) continue;
-      tarjetasEnviadas.add(slug);
+      if (tarjetasEnviadas.has(slug) || descartados.has(slug) || tarjetasEnviadas.size >= MAX_TARJETAS_POR_RESPUESTA) continue;
       // Un slug que el catálogo del país no reconoce se elimina sin avisar.
       const t = await deps.tarjeta(slug);
+      if (!t) descartados.add(slug);
       if (t) {
+        tarjetasEnviadas.add(slug);
         huboSalida = true;
         yield { tipo: 'tarjeta', tarjeta: t };
       }
@@ -251,7 +253,22 @@ export async function* conversar(deps: DepsConversar, e: EntradaTurno): AsyncGen
   if (salida.huboCifraSinRespaldo && tarjetasEnviadas.size === 0) {
     const slug = slugsConocidos[0] ?? e.contexto.producto?.slug;
     const t = slug ? await deps.tarjeta(slug) : null;
-    if (t) yield { tipo: 'tarjeta', tarjeta: t };
+    if (t) {
+      tarjetasEnviadas.add(t.slug);
+      yield { tipo: 'tarjeta', tarjeta: t };
+    }
+  }
+  // Iza va al grano: si consultó el catálogo y la respuesta salió sin ninguna tarjeta válida (el modelo no puso marcador
+  // o inventó el slug), se muestran los primeros productos que sí devolvió la búsqueda.
+  if (tarjetasEnviadas.size === 0 && slugsConocidos.length > 0 && herramientasUsadas.some((h) => h.nombre === 'buscar_productos')) {
+    for (const slug of [...new Set(slugsConocidos)]) {
+      if (tarjetasEnviadas.size >= 2) break;
+      const t = await deps.tarjeta(slug);
+      if (t) {
+        tarjetasEnviadas.add(t.slug);
+        yield { tipo: 'tarjeta', tarjeta: t };
+      }
+    }
   }
   if (salida.derivarAsesor) {
     const motivo = salida.huboRegla7 ? 'consulta sobre originalidad, autenticidad o marcas' : 'dato de precio, plazo o condición sin confirmar';

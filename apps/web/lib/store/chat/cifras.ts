@@ -211,3 +211,15 @@ export function cifraNoRespaldada(oracion: string, datos: DatosPermitidos): Moti
 export function pideDatoComercial(mensaje: string): boolean {
   return /precio|cu[aá]nto|cuesta|vale\b|valor|costo|descuento|promo|oferta|env[ií]o|entrega|demora|tarda|stock|disponib|quedan|pago|pagar|cuotas?|abono|contra\s?entrega|garant[ií]a|devoluci|retracto|cobran|recargo/iu.test(mensaje);
 }
+
+/**
+ * La conversación va de productos: palabras de compra o de aroma, o una respuesta corta («frescas», «para mi esposa»)
+ * a una pregunta de Iza. En esos turnos la primera ronda debe consultar el catálogo: Iza va al grano y no habla de
+ * perfumes que no consultó.
+ */
+export function pideProductos(mensaje: string, historial: readonly { role: string; content: string }[] = []): boolean {
+  if (/perfum|fragan|aroma|coloni|eau\s?de|recomi|sugier|regalo|regalar|busco|quiero|necesito|opciones|fresc|dulc|floral|amader|c[ií]trico|vainill|intens|suave|hombre|mujer|dama|caballero|unisex|esposa|esposo|novi[oa]|mam[aá]|pap[aá]|hij[oa]|amig[oa]|ocasi[oó]n|oficina|noche|diario|mejor|m[aá]s vendid|barat|econ[oó]mic|presupuesto|combo/iu.test(mensaje)) return true;
+  const ultima = [...historial].reverse().find((t) => t.role === 'assistant');
+  const palabras = mensaje.trim().split(/\s+/).filter(Boolean).length;
+  return palabras > 0 && palabras <= 6 && !!ultima && ultima.content.includes('?');
+}

@@ -437,3 +437,38 @@ describe('regla 7 en la salida del modelo', () => {
     expect(r.herramientas.map((h) => h.nombre)).toContain('contactar_asesor');
   });
 });
+
+describe('Iza va al grano', () => {
+  const busca: EventoLLM = { tipo: 'herramientas', llamadas: [{ id: 'c1', nombre: 'buscar_productos', argumentos: '{"texto":"fresco"}' }] };
+
+  it('una pista de aroma obliga a consultar el catálogo en la primera ronda', async () => {
+    const prov = guionado([[busca, fin()], [{ tipo: 'texto', delta: 'Listo.' }, fin()]]);
+    const { deps, entrada } = armar(prov);
+    await recoger(conversar(deps, { ...entrada, mensaje: 'Busco un perfume fresco' }));
+    expect(prov.llamadas[0]?.herramientaObligatoria).toBe(true);
+  });
+  it('una respuesta corta a una pregunta de Iza también consulta el catálogo', async () => {
+    const prov = guionado([[busca, fin()], [{ tipo: 'texto', delta: 'Listo.' }, fin()]]);
+    const { deps, entrada } = armar(prov);
+    await recoger(conversar(deps, { ...entrada, mensaje: 'frescas', historial: [{ role: 'assistant', content: '¿Prefiere frescas o dulces?' }] }));
+    expect(prov.llamadas[0]?.herramientaObligatoria).toBe(true);
+  });
+  it('si el modelo inventa el slug, se muestran los productos que sí devolvió la búsqueda', async () => {
+    const prov = guionado([[busca, fin()], [{ tipo: 'texto', delta: 'Le sugiero [[producto:inventado]].' }, fin()]]);
+    const { deps, entrada } = armar(prov);
+    const ev = await recoger(conversar(deps, entrada));
+    const slugs = ev.filter((x): x is Extract<EventoChat, { tipo: 'tarjeta' }> => x.tipo === 'tarjeta').map((x) => x.tarjeta.slug);
+    expect(slugs).toEqual(['aroma-uno']);
+  });
+  it('un punto al final de un fragmento no corta una cifra («50.000»)', async () => {
+    const prov = guionado([[{ tipo: 'texto', delta: 'El envío cuesta $ 50.' }, { tipo: 'texto', delta: '000 y llega pronto.' }, fin()]]);
+    const { deps, entrada } = armar(prov);
+    const ev = await recoger(conversar(deps, { ...entrada, mensaje: 'hola' }));
+    const texto = ev.map((x) => (x.tipo === 'texto' ? x.texto : '')).join('');
+    expect(texto).not.toMatch(/^\.?000|\s000\b/);
+  });
+  it('el prompt prohíbe ofrecer lo que no salió de una herramienta', () => {
+    expect(PROMPT_BASE).toContain('Prohibido decir «puedo buscarle');
+    expect(PROMPT_BASE).toContain('SIEMPRE al grano');
+  });
+});
