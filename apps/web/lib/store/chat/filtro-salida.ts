@@ -129,6 +129,8 @@ export class FiltroSalida {
       const m = FIN_ORACION.exec(this.buffer);
       if (!m) break;
       const fin = m.index + m[0].length;
+      // Un punto pegado al final del buffer puede ser parte de «50.000»: se espera al siguiente fragmento (cerrar() lo revisa).
+      if (fin === this.buffer.length && m[0] !== '\n') break;
       salida += this.procesar(this.buffer.slice(0, fin));
       this.buffer = this.buffer.slice(fin);
     }
