@@ -83,13 +83,13 @@ export function AvisoCookies({ textos, enlacePolitica }: Props) {
           ref={franja}
           aria-label={TCK.ui.region}
           data-testid="aviso-cookies"
-          className="fixed inset-x-3 bottom-4 z-50 mx-auto max-w-4xl rounded-card border border-line bg-bg p-4 text-ink shadow-elev sm:inset-x-4 lg:bottom-6 lg:p-5"
+          className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-4xl rounded-card border border-line bg-bg p-3 text-ink shadow-elev sm:inset-x-4 sm:p-4 lg:bottom-6 lg:p-5"
         >
           {visible ? (
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-8">
+            <div className="flex flex-col gap-2 sm:gap-4 lg:flex-row lg:items-center lg:gap-8">
               <div className="min-w-0 flex-1">
                 <p className="hidden font-display text-xl leading-tight sm:block">{textos.avisoTitulo}</p>
-                <p className="text-[0.9375rem] leading-snug text-ink/85 sm:pt-1">
+                <p className="text-[0.8125rem] leading-snug text-ink/85 sm:pt-1 sm:text-[0.9375rem]">
                   {textos.avisoTexto}
                   {enlacePolitica ? (
                     <>
@@ -102,16 +102,16 @@ export function AvisoCookies({ textos, enlacePolitica }: Props) {
                   ) : null}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
-                <button type="button" className={clasesBoton({ variante: 'primario', tamano: 'sm', className: 'flex-1 lg:w-32 lg:flex-none' })} onClick={() => decidirDesdeAviso({ analitica: true, marketing: true })}>
+              <div className="flex items-center gap-2 lg:shrink-0">
+                <button type="button" className={clasesBoton({ variante: 'primario', tamano: 'sm', className: 'flex-1 px-2! lg:w-32 lg:flex-none' })} onClick={() => decidirDesdeAviso({ analitica: true, marketing: true })}>
                   {TCK.ui.aceptar}
                 </button>
-                <button type="button" className={clasesBoton({ variante: 'primario', tamano: 'sm', className: 'flex-1 lg:w-32 lg:flex-none' })} onClick={() => decidirDesdeAviso({ analitica: false, marketing: false })}>
+                <button type="button" className={clasesBoton({ variante: 'primario', tamano: 'sm', className: 'flex-1 px-2! lg:w-32 lg:flex-none' })} onClick={() => decidirDesdeAviso({ analitica: false, marketing: false })}>
                   {TCK.ui.rechazar}
                 </button>
                 <button
                   type="button"
-                  className={clasesBoton({ variante: 'texto', tamano: 'sm', className: 'shrink-0' })}
+                  className={clasesBoton({ variante: 'texto', tamano: 'sm', className: 'shrink-0 px-1! sm:px-4!' })}
                   aria-haspopup="dialog"
                   onPointerEnter={() => void importarPreferencias()}
                   onFocus={() => void importarPreferencias()}

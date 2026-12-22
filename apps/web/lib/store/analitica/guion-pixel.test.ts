@@ -45,6 +45,13 @@ describe('Meta Pixel: opt-in estricto', () => {
     expect(llamadas(w).filter((l) => l[2] === 'PageView')).toHaveLength(1);
   });
 
+  it('apaga el PageView automático de Meta en pushState antes de iniciar: cada navegación cuenta una sola vez', () => {
+    const w: VentanaFb = {};
+    sincronizarPixel(true, CO, w);
+    expect(w.fbq?.disablePushState).toBe(true);
+    expect(w._fbq?.disablePushState).toBe(true);
+  });
+
   it('fbevents.js se descarga una sola vez y solo al pedirlo', () => {
     const w: VentanaFb = {};
     const { d, insertados } = documentoFalso();

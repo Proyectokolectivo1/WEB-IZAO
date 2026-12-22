@@ -14,7 +14,7 @@ export const TCK = {
   aviso: {
     titulo: 'Cookies en Izao',
     texto:
-      'Usamos cookies necesarias para que la tienda funcione y, con tu permiso, otras para medir el sitio y mostrarte publicidad que te interese. Tú decides.',
+      'Usamos cookies necesarias y, con tu permiso, otras para medir el sitio y mostrarte publicidad que te interese.',
     enlace: 'Más información',
   },
   preferencias: {

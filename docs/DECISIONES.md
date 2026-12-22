@@ -554,3 +554,12 @@ Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes q
 - **Regla (`texto.ts`, `aDepartamentoMasterShop` / `aCiudadMasterShop`):** `state` pasa por `[A-Za-z -]` (sin diacríticos). En nuestro DIVIPOLA Bogotá D.C. es una región propia (código 11), pero MasterShop la ubica en Cundinamarca: región «Bogotá, D.C.» → `state` «Cundinamarca» y ciudad «BOGOTÁ, D.C.» → `city` «Bogota» (como el dueño la cargó a mano en MasterShop). El pedido guardado no cambia.
 - **Pendiente (tienda):** en el checkout, al elegir Cundinamarca no aparece Bogotá (está bajo la región «Bogotá, D.C.»). Decidir si se agrega como ciudad de Cundinamarca; `[VERIFICAR]` con el dueño.
 - **Reintento:** «Reintentar envío a MasterShop» en IZ-CO-000085 tras desplegar el worker.
+
+## D-079 — Señal de Meta y conversión: PageView único, aviso de cookies compacto y confirmación por WhatsApp (2026-12-21)
+
+- **Contexto (datos de producción, 2 al 21 de diciembre):** de 27 pedidos web contra entrega, 8 se confirmaron y 17 seguían en `esperando_abono`. Desde el 5-dic no sale ningún WhatsApp automático: la plantilla activa `cobro_abono` pide variables viejas y la versión 2 sigue en borrador (alerta `plantilla_no_activa` en los 24 pedidos web contra entrega creados desde entonces). El token de la API de Conversiones fue inválido hasta el 15-dic (código 190) y la contra entrega solo cuenta como `Purchase` desde el 16-dic (D-075).
+- **PageView doble:** `fbevents.js` envía su propio `PageView` en cada `pushState` y `NavegacionPixel` enviaba otro. Se fija `fbq.disablePushState = true`; queda solo el de la tienda, que no cuenta los cambios de filtros.
+- **Aviso de cookies en móvil:** texto más corto y los tres botones en una fila; «Aceptar» y «Rechazar» conservan el mismo peso y no se carga nada sin permiso (§23.2 sin cambios).
+- **Contra entrega por confirmar:** la página del pedido muestra «Confirmar mi pedido por WhatsApp» con el resumen; el cliente inicia la conversación y no depende de la plantilla.
+- **Botón principal:** en la ficha, la vista rápida y la barra móvil el botón destacado pasa a ser «Comprar ahora».
+- **Decisión pendiente del dueño:** apagar la confirmación con asesor (D-069) o aprobar la plantilla nueva.
