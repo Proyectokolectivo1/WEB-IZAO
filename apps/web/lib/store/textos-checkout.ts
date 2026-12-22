@@ -157,6 +157,9 @@ export const TC = {
     pasoActual: 'Estás aquí',
     continuarPago: 'Continuar con el pago',
     abrirWhatsapp: 'Abrir WhatsApp con el resumen',
+    confirmarWhatsapp: 'Confirmar mi pedido por WhatsApp',
+    /** Contra entrega por confirmar, cuando el país tiene WhatsApp del asesor (D-079). */
+    confirmarTexto: 'Falta un paso: confírmalo por WhatsApp y alistamos tu envío. Si no puedes ahora, uno de nuestros asesores te escribirá.',
     actualizando: 'Actualizando el estado…',
     sistecredito: {
       boton: 'Continuar con Sistecrédito',
@@ -235,6 +238,8 @@ export const TC = {
     contraEntregaNota: 'Pagas al recibir',
     whatsappMensaje: (numero: string, lineas: string[], total: string) =>
       `Hola, quiero terminar mi pedido ${numero}:\n${lineas.join('\n')}\nTotal: ${total}`,
+    whatsappConfirmar: (numero: string, lineas: string[], total: string) =>
+      `Hola, confirmo mi pedido contra entrega ${numero}:\n${lineas.join('\n')}\nTotal: ${total}`,
   },
   /** Página de marca `/pagar/{token}` a la que llega el cliente desde el link de cobro del abono. */
   pagar: {

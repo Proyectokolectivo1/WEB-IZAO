@@ -59,6 +59,7 @@ export function BarraFijaMovil({ ficha, pais, varianteId }: Props) {
         <div className="grid grid-cols-2 gap-2">
           <Button
             data-testid="barra-agregar"
+            variante="secundario"
             tamano="lg"
             className="px-3!"
             aria-label={v.in_stock ? T.ficha.agregarAlBolso : undefined}
@@ -70,7 +71,6 @@ export function BarraFijaMovil({ ficha, pais, varianteId }: Props) {
           </Button>
           <Button
             data-testid="barra-comprar-ahora"
-            variante="secundario"
             tamano="lg"
             className="px-3!"
             disabled={!v.in_stock}

@@ -54,12 +54,15 @@ export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio, codConA
   }
   filas.push({ clave: 'envio', etiqueta: TC.resumen.envio, valor: valorEnvio ?? T.carrito.envioGratis });
 
-  const mensajeWa = TC.pedido.whatsappMensaje(
+  // D-079: el cliente confirma la contra entrega con un toque; no depende de que salga la plantilla ni de que lo busquen.
+  const confirmaCod = esContraEntrega && pedido.estado === 'esperando_abono' && !sinAbono;
+  const mensajeWa = (confirmaCod ? TC.pedido.whatsappConfirmar : TC.pedido.whatsappMensaje)(
     pedido.numero,
     pedido.lineas.map((l) => `• ${l.cantidad} × ${l.nombre}${l.presentacion ? ` (${l.presentacion})` : ''}`),
     precio(pedido.total),
   );
   const enlaceWa = enlaceWhatsapp(whatsappAsesor, mensajeWa);
+  const textoVisible = confirmaCod && enlaceWa ? TC.pedido.confirmarTexto : texto;
   // Contra entrega se cierra por WhatsApp con un asesor (D-064): aquí no hay link de abono.
   // La URL de Sistecrédito es de un solo uso: su botón pide una nueva al pulsarlo (D-066).
   const conSistecredito = pedido.metodo === 'sistecredito' && (pedido.estado === 'pendiente_pago' || pedido.estado === 'pago_rechazado');
@@ -78,7 +81,7 @@ export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio, codConA
       <div>
         <p className="etiqueta pb-3">{TC.pedido.numero(pedido.numero)}</p>
         <h1 className="text-4xl md:text-5xl">{titulo}</h1>
-        {texto ? <p className="max-w-xl pt-4 text-lg text-ink/90">{texto}</p> : null}
+        {textoVisible ? <p className="max-w-xl pt-4 text-lg text-ink/90">{textoVisible}</p> : null}
 
         <div className="flex flex-wrap gap-3 pt-8">
           {pago ? (
@@ -87,10 +90,10 @@ export function ConfirmacionPedido({ pedido, whatsappAsesor, valorEnvio, codConA
             </a>
           ) : null}
           {conSistecredito ? <BotonSistecredito pais={pais} /> : null}
-          {pedido.estado === 'pendiente_manual' && enlaceWa ? (
+          {(pedido.estado === 'pendiente_manual' || confirmaCod) && enlaceWa ? (
             <a href={enlaceWa} target="_blank" rel="noopener" className={clasesBoton({ tamano: 'lg' })}>
               <Icono nombre="chat" />
-              {TC.pedido.abrirWhatsapp}
+              {confirmaCod ? TC.pedido.confirmarWhatsapp : TC.pedido.abrirWhatsapp}
               <span className="solo-lectores"> {TC.checkout.terminos.nuevaPestana}</span>
             </a>
           ) : null}

@@ -20,6 +20,8 @@ interface ColaFbq {
   loaded?: boolean;
   version?: string;
   queue?: unknown[];
+  /** `true`: `fbevents.js` no envía su propio `PageView` en cada `pushState` (ver `crearCola`). */
+  disablePushState?: boolean;
   callMethod?: (...args: unknown[]) => void;
 }
 
@@ -49,6 +51,8 @@ function crearCola(w: VentanaFb): ColaFbq {
   n.loaded = true;
   n.version = '2.0';
   n.queue = [];
+  // `NavegacionPixel` ya envía el `PageView` de cada navegación; sin esto Meta contaba cada una dos veces (D-079).
+  n.disablePushState = true;
   w.fbq = n;
   return n;
 }

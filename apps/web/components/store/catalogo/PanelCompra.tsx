@@ -89,6 +89,7 @@ export function PanelCompra({ ficha, pais, alAgregar, idBotonAgregar, alElegir, 
           <Button
             id={idBotonAgregar}
             data-testid="boton-agregar"
+            variante="secundario"
             tamano="lg"
             className="min-w-[12rem] flex-1 whitespace-nowrap px-4!"
             disabled={!v || !v.in_stock}
@@ -104,7 +105,6 @@ export function PanelCompra({ ficha, pais, alAgregar, idBotonAgregar, alElegir, 
         </div>
         {/* «Comprar ahora»: suma la cantidad elegida y va directo al pago, sin pasar por el bolso. */}
         <Button
-          variante="secundario"
           tamano="lg"
           bloque
           data-testid="boton-comprar-ahora"
