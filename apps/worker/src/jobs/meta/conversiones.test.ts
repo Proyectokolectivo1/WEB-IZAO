@@ -108,6 +108,17 @@ describe('meta.capi_purchase', () => {
     expect(texto).not.toContain('3001234567');
   });
 
+  it('dos pedidos del mismo cliente comparten external_id y conservan su propio event_id (D-080)', async () => {
+    const uno = montar(pedido());
+    const dos = montar(pedido({ numero: 'IZ-CO-000456' }));
+    await enviarCompraCapi(ID, uno.deps);
+    await enviarCompraCapi(ID, dos.deps);
+    const [a, b] = [uno, dos].map((m) => m.enviar.mock.calls[0]![0].eventos[0]!);
+    expect(a!.user_data.external_id).toHaveLength(1);
+    expect(b!.user_data.external_id).toEqual(a!.user_data.external_id);
+    expect(b!.event_id).not.toBe(a!.event_id);
+  });
+
   it('Purchase único: si ya se envió no vuelve a enviar', async () => {
     const m = montar(pedido(), { enviado: true });
     expect((await enviarCompraCapi(ID, m.deps)).accion).toBe('ya_enviado');

@@ -93,6 +93,18 @@ describe('datos de usuario con hash', () => {
   it('sin correo ni teléfono solo va el país', () => {
     expect(Object.keys(datosUsuario({ pais: 'EC' }))).toEqual(['country']);
   });
+  it('external_id: el mismo cliente da el mismo identificador aunque escriba distinto el teléfono o cambie de correo', () => {
+    const a = datosUsuario({ telefono: '+57 300 123 4567', correo: 'ana@correo.com', pais: 'CO' });
+    const b = datosUsuario({ telefono: '+573001234567', correo: 'otra@correo.com', pais: 'CO' });
+    const otro = datosUsuario({ telefono: '+573009999999', correo: 'ana@correo.com', pais: 'CO' });
+    expect(a.external_id).toEqual([sha256Hex('573001234567')]);
+    expect(b.external_id).toEqual(a.external_id);
+    expect(otro.external_id).not.toEqual(a.external_id);
+  });
+  it('external_id: sin teléfono válido usa el correo normalizado; sin ninguno no se envía', () => {
+    expect(datosUsuario({ telefono: '123', correo: ' Ana@Correo.com ', pais: 'CO' }).external_id).toEqual([sha256Hex('ana@correo.com')]);
+    expect(datosUsuario({ pais: 'CO' })).not.toHaveProperty('external_id');
+  });
   it('SHA-256 con vector conocido', () => {
     expect(sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   });
@@ -178,14 +190,14 @@ describe('datos de usuario ampliados (calidad de coincidencia)', () => {
       nombre: 'José Ángel',
       apellido: 'Núñez-Pérez',
       ciudad: 'Bogotá D.C.',
-      externalId: 'IZ-CO-000054',
+      telefono: '+573001234567',
       navegador: { fbp: 'fb.1.1732400000000.123456789', fbc: 'fb.1.1732400000000.AbC_d-1', ip: '181.50.1.2', ua: 'Mozilla/5.0' },
       pais: 'CO',
     });
     expect(u.fn).toEqual([sha256Hex('joseangel')]);
     expect(u.ln).toEqual([sha256Hex('nunezperez')]);
     expect(u.ct).toEqual([sha256Hex('bogotadc')]);
-    expect(u.external_id).toEqual([sha256Hex('IZ-CO-000054')]);
+    expect(u.external_id).toEqual([sha256Hex('573001234567')]);
     expect(u.fbp).toBe('fb.1.1732400000000.123456789');
     expect(u.fbc).toBe('fb.1.1732400000000.AbC_d-1');
     expect(u.client_ip_address).toBe('181.50.1.2');
@@ -193,6 +205,6 @@ describe('datos de usuario ampliados (calidad de coincidencia)', () => {
   });
   it('sin datos del navegador no incluye esos campos', () => {
     const u = datosUsuario({ correo: 'a@b.co', pais: 'CO', navegador: { fbp: null, ip: '' } });
-    expect(Object.keys(u).sort()).toEqual(['country', 'em']);
+    expect(Object.keys(u).sort()).toEqual(['country', 'em', 'external_id']);
   });
 });

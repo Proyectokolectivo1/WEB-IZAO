@@ -13,7 +13,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { DIR_SERVIDOR, entornoDePrueba, URL_WEB, type Pais } from '../support/entorno';
-import { RUTAS } from '../support/rutas';
+import { RUTAS, SEL } from '../support/rutas';
 
 const PIXEL: Record<Pais, string> = { co: '111111111111111', ec: '222222222222222' };
 const EJEMPLO_PIXEL = JSON.stringify(PIXEL);
@@ -141,6 +141,57 @@ test('Aceptar: carga el Pixel del país sin recargar y envía el PageView de est
   await page.reload();
   await expect.poll(async () => (await cola(page))?.some((l) => l[0] === 'trackSingle')).toBe(true);
   await expect(page.locator(AVISO)).toHaveCount(0);
+});
+
+test('vista rápida: un ViewContent por apertura, con el SKU y el precio que se ven (D-080)', async ({ page }) => {
+  await vigilarMeta(page);
+  // Los datos de ejemplo no traen SKU: se ponen aquí para comprobar que viaja el SKU, como en el catálogo de Meta.
+  await page.route('**/api/catalog/product**', async (route) => {
+    const r = await route.fetch();
+    const f = (await r.json()) as { variants: { sku: string | null }[] };
+    f.variants.forEach((v, i) => (v.sku = `SKU-PRUEBA-${i}`));
+    await route.fulfill({ response: r, json: f });
+  });
+  const vistas = async () => ((await cola(page)) ?? []).filter((l) => l[2] === 'ViewContent').map((l) => l[3] as Record<string, unknown>);
+  await page.goto(`${base}${RUTAS.listado('co')}`);
+  await aceptar(page).click();
+  await expect.poll(async () => (await cola(page))?.some((l) => l[2] === 'PageView')).toBe(true);
+  expect(await vistas()).toEqual([]);
+
+  const boton = page.locator(SEL.tarjeta).first().locator(SEL.botonVistaRapida);
+  const dialogo = page.locator(SEL.vistaRapida);
+  const respuesta = page.waitForResponse((r) => r.url().includes('/api/catalog/product'));
+  for (const apertura of [1, 2]) {
+    await page.locator(SEL.tarjeta).first().hover();
+    await boton.click();
+    await expect(dialogo.locator(SEL.botonAgregar)).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(await vistas()).toHaveLength(apertura);
+    // Elegir otra presentación no cuenta como otra visita.
+    await dialogo.locator('fieldset button:enabled').last().click();
+    expect(await vistas()).toHaveLength(apertura);
+    await page.keyboard.press('Escape');
+    await expect(dialogo).toHaveCount(0);
+  }
+  const ficha = (await (await respuesta).json()) as { name: string; variants: { sku: string; price: number }[] };
+  const [primera, segunda] = await vistas();
+  expect(segunda).toEqual(primera);
+  expect(primera).toMatchObject({ content_type: 'product', currency: 'COP', content_name: ficha.name });
+  const variante = ficha.variants.find((v) => v.sku === (primera!.content_ids as string[])[0]);
+  expect(primera!.content_ids).toEqual([expect.stringMatching(/^SKU-PRUEBA-/)]);
+  expect(variante?.price).toBe(primera!.value);
+});
+
+test('vista rápida: sin aceptar cookies no se envía nada', async ({ page }) => {
+  const pedidos = await vigilarMeta(page);
+  await page.goto(`${base}${RUTAS.listado('co')}`);
+  await rechazar(page).click();
+  await page.locator(SEL.tarjeta).first().hover();
+  await page.locator(SEL.tarjeta).first().locator(SEL.botonVistaRapida).click();
+  await expect(page.locator(SEL.vistaRapida).locator(SEL.botonAgregar)).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(pedidos).toEqual([]);
+  expect(await cola(page)).toBeNull();
 });
 
 test('Ecuador usa su propio Pixel', async ({ page, context }) => {

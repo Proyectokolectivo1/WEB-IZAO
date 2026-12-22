@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { IzaoImage, Sheet } from '@izao/ui';
 import { T } from '@/lib/store/textos';
 import type { CodigoPais } from '@/lib/store/types';
+import { varianteInicial } from '@/lib/store/ficha-util';
+import { EventoVistaProducto } from '../analitica/EventosPixel';
 import { EsqueletoVistaRapida } from '../skeletons/Esqueletos';
 import { PanelCompra } from './PanelCompra';
 import { useFicha } from './useFicha';
@@ -20,10 +22,14 @@ interface Props {
 export function VistaRapida({ pais, slug, abierto, onCerrar }: Props) {
   const { ficha, estado } = useFicha(pais, slug, abierto);
   const [activa, setActiva] = useState(0);
+  // `ViewContent` de Meta: se monta al abrir y se desmonta al cerrar, así sale una vez por apertura (D-080). No depende de
+  // `estado`, que al reabrir pasa otra vez por «cargando» y lo enviaría dos veces.
+  const vista = abierto && ficha ? varianteInicial(ficha.variants) : null;
   const imagenes = ficha ? (ficha.images.length ? ficha.images.map((i) => i.media) : ficha.img_primary ? [ficha.img_primary] : []) : [];
 
   return (
     <Sheet abierto={abierto} onCerrar={onCerrar} titulo={ficha?.name ?? T.tarjeta.vistaRapida} lado="responsivo" testId="vista-rapida">
+      {ficha && vista ? <EventoVistaProducto pais={pais} sku={vista.sku} varianteId={vista.id} precio={String(vista.price)} nombre={ficha.name} /> : null}
       <div aria-busy={estado === 'cargando' || estado === 'inactivo'} className="grid gap-6 p-5 md:grid-cols-2 md:gap-10 md:p-8">
         {estado === 'cargando' || estado === 'inactivo' ? (
           <EsqueletoVistaRapida />

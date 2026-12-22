@@ -563,3 +563,8 @@ Por el fallo del pago en línea (D-067) quedaron pedidos expirados de clientes q
 - **Contra entrega por confirmar:** la página del pedido muestra «Confirmar mi pedido por WhatsApp» con el resumen; el cliente inicia la conversación y no depende de la plantilla.
 - **Botón principal:** en la ficha, la vista rápida y la barra móvil el botón destacado pasa a ser «Comprar ahora».
 - **Decisión pendiente del dueño:** apagar la confirmación con asesor (D-069) o aprobar la plantilla nueva.
+
+## D-080 — Meta: `ViewContent` en la vista rápida y `external_id` del cliente (2026-12-22)
+
+- **Vista rápida:** abrir un producto desde el catálogo sin entrar a su ficha no enviaba `ViewContent`. Ahora sale uno por apertura, con el SKU y el precio de la variante inicial (los mismos de la ficha y del feed) y solo con consentimiento de marketing. Cambiar de presentación no cuenta como otra vista.
+- **`external_id`:** era el hash del número de pedido, distinto en cada compra. Pasa a ser el SHA-256 del teléfono normalizado o, si faltara, del correo: el mismo en todas las compras del cliente. El `event_id` (`purchase_{número}`) no cambia, así que la deduplicación sigue igual.

@@ -35,6 +35,14 @@ export function normalizarTelefono(telefono: string | null | undefined): string 
   return d.length >= 8 && d.length <= 15 ? d : null;
 }
 
+/**
+ * Identificador estable del cliente para `external_id`: el teléfono (obligatorio en el checkout) o, si faltara, el correo.
+ * Es el mismo en todas sus compras; el número de pedido cambiaba en cada una y Meta no podía reconocerlo.
+ */
+export function idCliente(o: { telefono?: string | null; correo?: string | null }): string | null {
+  return normalizarTelefono(o.telefono) ?? normalizarCorreo(o.correo);
+}
+
 export interface DatosUsuarioMeta {
   em?: string[];
   ph?: string[];
@@ -69,8 +77,9 @@ export interface NavegadorMeta {
 }
 
 /**
- * `user_data`: correo, teléfono, nombre, apellido, ciudad y país con SHA-256; `external_id` = número del pedido con hash;
- * `fbp`, `fbc`, IP y user-agent sin hash. Cuantos más campos, mejor coincidencia (Meta atribuye la venta al anuncio).
+ * `user_data`: correo, teléfono, nombre, apellido, ciudad y país con SHA-256; `external_id` = identificador del cliente con
+ * hash (`idCliente`, D-080); `fbp`, `fbc`, IP y user-agent sin hash. Cuantos más campos, mejor coincidencia (Meta atribuye la
+ * venta al anuncio).
  */
 export function datosUsuario(origen: {
   correo?: string | null;
@@ -78,7 +87,6 @@ export function datosUsuario(origen: {
   nombre?: string | null;
   apellido?: string | null;
   ciudad?: string | null;
-  externalId?: string | null;
   navegador?: NavegadorMeta | null;
   pais: string;
 }): DatosUsuarioMeta {
@@ -87,6 +95,7 @@ export function datosUsuario(origen: {
   const nombre = normalizarTexto(origen.nombre);
   const apellido = normalizarTexto(origen.apellido);
   const ciudad = normalizarTexto(origen.ciudad);
+  const cliente = idCliente(origen);
   const nav = origen.navegador ?? {};
   return {
     ...(correo ? { em: [sha256Hex(correo)] } : {}),
@@ -94,7 +103,7 @@ export function datosUsuario(origen: {
     ...(nombre ? { fn: [sha256Hex(nombre)] } : {}),
     ...(apellido ? { ln: [sha256Hex(apellido)] } : {}),
     ...(ciudad ? { ct: [sha256Hex(ciudad)] } : {}),
-    ...(origen.externalId ? { external_id: [sha256Hex(origen.externalId)] } : {}),
+    ...(cliente ? { external_id: [sha256Hex(cliente)] } : {}),
     country: [sha256Hex(origen.pais.trim().toLowerCase())],
     ...(nav.fbp ? { fbp: nav.fbp } : {}),
     ...(nav.fbc ? { fbc: nav.fbc } : {}),
@@ -121,7 +130,6 @@ export function eventoCompra(d: {
   nombre?: string | null;
   apellido?: string | null;
   ciudad?: string | null;
-  externalId?: string | null;
   navegador?: NavegadorMeta | null;
   pais: string;
   contenido: ParametrosContenido;
@@ -139,7 +147,6 @@ export function eventoCompra(d: {
       nombre: d.nombre,
       apellido: d.apellido,
       ciudad: d.ciudad,
-      externalId: d.externalId,
       navegador: d.navegador,
       pais: d.pais,
     }),
