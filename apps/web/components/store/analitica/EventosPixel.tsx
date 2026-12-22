@@ -12,7 +12,7 @@ import { useConsentimiento } from '../cookies/useConsentimiento';
  * si la persona acepta con la página ya abierta, el efecto vuelve a correr y envía el evento que corresponde a esta vista.
  */
 
-/** `ViewContent` de la ficha: el SKU y el precio de la variante inicial. Una vez por visita a la ficha. */
+/** `ViewContent` de la ficha y de la vista rápida: SKU y precio de la variante inicial. Una vez por visita o apertura. */
 export function EventoVistaProducto({
   pais,
   sku,

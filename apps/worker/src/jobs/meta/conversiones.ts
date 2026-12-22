@@ -127,7 +127,6 @@ export async function enviarCompraCapi(orderId: string, deps: DepsConversiones):
     nombre: pedido.nombre,
     apellido: pedido.apellido,
     ciudad: pedido.ciudad,
-    externalId: pedido.numero,
     navegador: pedido.navegador,
     pais: pedido.pais,
     contenido: parametrosContenido(pedido.lineas, moneda, pedido.total),
